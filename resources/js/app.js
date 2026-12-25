@@ -41,6 +41,39 @@ document.addEventListener('alpine:init', () => {
         },
     }));
 
+    // Phone photos are large, so only a small square leaves the device. This also drops the photo's location.
+    window.Alpine.data('photoPicker', (messages) => ({
+        busy: false,
+
+        async pick(input) {
+            const file = input.files[0];
+            input.value = '';
+
+            if (!file || this.busy) return;
+
+            this.busy = true;
+
+            try {
+                const image = await createImageBitmap(file);
+                const side = Math.min(image.width, image.height);
+                const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+                const pen = canvas.getContext('2d');
+
+                pen.fillStyle = '#fff';
+                pen.fillRect(0, 0, 512, 512);
+                pen.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 512, 512);
+
+                const small = await new Promise((done) => canvas.toBlob(done, 'image/jpeg', 0.9));
+
+                await new Promise((done, fail) => this.$wire.upload('photo', new File([small], 'photo.jpg', { type: 'image/jpeg' }), done, fail));
+            } catch {
+                window.Flux.toast({ variant: 'danger', text: messages.failed });
+            } finally {
+                this.busy = false;
+            }
+        },
+    }));
+
     window.Alpine.data('shareCard', (card) => ({
         async share() {
             const { shareCard } = await import('./share-card.js');
