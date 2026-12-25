@@ -16,12 +16,14 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  *
  * @property int $id
  * @property int $user_id
+ * @property int|null $special_day_id
+ * @property-read SpecialDay|null $specialDay
  * @property string $note
  * @property CarbonImmutable $given_on
  * @property CarbonImmutable $for_date
  * @property CarbonImmutable|null $opened_at
  */
-#[Fillable(['note', 'given_on', 'for_date'])]
+#[Fillable(['note', 'given_on', 'for_date', 'special_day_id'])]
 class Gift extends Model
 {
     /** @use HasFactory<GiftFactory> */
@@ -47,6 +49,14 @@ class Gift extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * @return BelongsTo<SpecialDay, $this>
+     */
+    public function specialDay(): BelongsTo
+    {
+        return $this->belongsTo(SpecialDay::class);
     }
 
     public function hasArrived(): bool

@@ -64,4 +64,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Gift::class);
     }
+
+    /**
+     * @return HasMany<SpecialDay, $this>
+     */
+    public function specialDays(): HasMany
+    {
+        return $this->hasMany(SpecialDay::class);
+    }
 }

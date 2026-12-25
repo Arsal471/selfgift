@@ -15,6 +15,9 @@
                     <flux:sidebar.item icon="gift" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                         {{ __('Today') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="calendar-days" :href="route('days')" :current="request()->routeIs('days')" wire:navigate>
+                        {{ __('Special days') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

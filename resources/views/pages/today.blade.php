@@ -4,6 +4,7 @@ use App\Actions\Gifts\CreateGift;
 use App\Actions\Gifts\OpenGift;
 use App\Actions\Gifts\RepeatGift;
 use App\Models\Gift;
+use App\Models\SpecialDay;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
@@ -16,6 +17,8 @@ new class extends Component {
     public string $given_on = '';
 
     public string $for_date = '';
+
+    public string $special_day_id = '';
 
     /** The day the date fields were last defaulted for. */
     #[Locked]
@@ -44,9 +47,9 @@ new class extends Component {
 
     public function give(CreateGift $createGift): void
     {
-        $gift = $createGift->handle(auth()->user(), $this->only(['note', 'given_on', 'for_date']));
+        $gift = $createGift->handle(auth()->user(), $this->only(['note', 'given_on', 'for_date', 'special_day_id']));
 
-        $this->reset('note');
+        $this->reset('note', 'special_day_id');
         $this->resetDates();
         $this->sealedToast($gift);
     }
@@ -67,7 +70,7 @@ new class extends Component {
     #[Computed]
     public function arrivals(): Collection
     {
-        return auth()->user()->gifts()->forThisMorning()->get();
+        return auth()->user()->gifts()->forThisMorning()->with('specialDay')->get();
     }
 
     /**
@@ -76,7 +79,16 @@ new class extends Component {
     #[Computed]
     public function sealed(): Collection
     {
-        return auth()->user()->gifts()->sealed()->get();
+        return auth()->user()->gifts()->sealed()->with('specialDay')->get();
+    }
+
+    /**
+     * @return Collection<int, SpecialDay>
+     */
+    #[Computed]
+    public function specialDays(): Collection
+    {
+        return auth()->user()->specialDays()->upcoming()->withCount('gifts')->get();
     }
 
     /**
@@ -134,7 +146,7 @@ new class extends Component {
                             ])
                         >
                             <p class="text-lg font-medium break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
-                            <flux:text size="sm">{{ __('From you, :date', ['date' => $gift->given_on->format('j M')]) }}</flux:text>
+                            <flux:text size="sm">{{ __('From you, :date', ['date' => $gift->given_on->format('j M')]) }}@if ($gift->specialDay) · {{ __('For :name', ['name' => $gift->specialDay->name]) }}@endif</flux:text>
                         </div>
                     @else
                         <button
@@ -147,6 +159,9 @@ new class extends Component {
                             data-test="open-gift"
                         >
                             <span class="font-medium">
+                                @if ($gift->specialDay)
+                                    <span class="block text-sm">{{ __('For :name', ['name' => $gift->specialDay->name]) }}</span>
+                                @endif
                                 {{ __('Open the gift from :date', ['date' => $gift->given_on->format('j M')]) }}
                             </span>
                         </button>
@@ -172,9 +187,20 @@ new class extends Component {
                 required
             />
 
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            @if ($this->specialDays->isNotEmpty())
+                <flux:select wire:model="special_day_id" :label="__('For which day')">
+                    <flux:select.option value="">{{ __('A date I pick') }}</flux:select.option>
+                    @foreach ($this->specialDays as $day)
+                        <flux:select.option :value="$day->id" wire:key="pick-{{ $day->id }}">{{ $day->name }} ({{ $day->date->format('j M') }})</flux:select.option>
+                    @endforeach
+                </flux:select>
+            @endif
+
+            <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
                 <flux:input type="date" wire:model="given_on" :label="__('Done on')" max="{{ today()->toDateString() }}" required />
-                <flux:input type="date" wire:model="for_date" :label="__('Opens on')" min="{{ today()->toDateString() }}" required />
+                <div x-show="! $wire.special_day_id">
+                    <flux:input type="date" wire:model="for_date" :label="__('Opens on')" min="{{ today()->toDateString() }}" required />
+                </div>
             </div>
 
             <flux:button type="submit" variant="primary" class="w-full" data-test="give-button">
@@ -207,8 +233,8 @@ new class extends Component {
                 @foreach ($this->sealed as $gift)
                     <li wire:key="sealed-{{ $gift->id }}" class="flex items-center justify-between gap-4 py-3">
                         <div>
-                            <p class="font-medium text-zinc-900 dark:text-white">{{ __('For :date', ['date' => $gift->for_date->format('j M Y')]) }}</p>
-                            <flux:text size="sm">{{ __('Given on :date', ['date' => $gift->given_on->format('j M')]) }}</flux:text>
+                            <p class="font-medium text-zinc-900 dark:text-white">{{ $gift->specialDay ? __('For :name', ['name' => $gift->specialDay->name]) : __('For :date', ['date' => $gift->for_date->format('j M Y')]) }}</p>
+                            <flux:text size="sm">@if ($gift->specialDay){{ $gift->for_date->format('j M Y') }} · @endif{{ __('Given on :date', ['date' => $gift->given_on->format('j M')]) }}</flux:text>
                         </div>
                         <span class="shrink-0 text-sm font-medium text-accent-content">
                             {{ $gift->daysLeft() === 1 ? __('Opens tomorrow') : __(':days days left', ['days' => $gift->daysLeft()]) }}
