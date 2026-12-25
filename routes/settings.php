@@ -3,6 +3,7 @@
 use App\Http\Controllers\AvatarController;
 use App\Http\Controllers\ExportController;
 use App\Http\Controllers\ReminderController;
+use App\Support\CartoonArt;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth'])->group(function () {
@@ -10,6 +11,8 @@ Route::middleware(['auth'])->group(function () {
 
     Route::livewire('settings/profile', 'pages::settings.profile')->name('profile.edit');
     Route::get('settings/avatar', AvatarController::class)->name('avatar');
+    Route::get('settings/cartoon/{pose}', [AvatarController::class, 'cartoon'])->whereIn('pose', CartoonArt::POSES)->name('cartoon');
+    Route::livewire('avatar', 'pages::avatar-maker')->name('avatar.edit');
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {

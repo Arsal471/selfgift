@@ -2,7 +2,8 @@
 
 namespace App\Models;
 
-use App\Support\Avatars;
+use App\Support\Cartoon;
+use App\Support\CartoonArt;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -19,7 +20,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
- * @property string|null $avatar
+ * @property array<string, string>|null $cartoon
  * @property string|null $avatar_photo
  * @property string|null $two_factor_secret
  * @property string|null $two_factor_recovery_codes
@@ -44,6 +45,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'cartoon' => 'array',
             'password' => 'hashed',
         ];
     }
@@ -54,19 +56,31 @@ class User extends Authenticatable
     }
 
     /**
-     * The picture to show for this person: their own photo, the one they picked,
-     * or one that comes with the account.
+     * The small round picture of this person: their own photo, or the face of their cartoon.
      */
     public function avatarUrl(): string
     {
         return $this->avatar_photo
             ? route('avatar', ['v' => pathinfo($this->avatar_photo, PATHINFO_FILENAME)])
-            : Avatars::url($this->avatarName());
+            : route('avatar', ['v' => $this->cartoonVersion()]);
     }
 
-    public function avatarName(): string
+    public function cartoonUrl(string $pose): string
     {
-        return $this->avatar ?? Avatars::NAMES[$this->id % count(Avatars::NAMES)];
+        return route('cartoon', ['pose' => $pose, 'v' => $this->cartoonVersion()]);
+    }
+
+    /**
+     * The cartoon this person made, or one to start from.
+     */
+    public function cartoon(): Cartoon
+    {
+        return $this->cartoon ? Cartoon::from($this->cartoon) : Cartoon::starting($this->id);
+    }
+
+    private function cartoonVersion(): string
+    {
+        return md5(CartoonArt::VERSION.implode($this->cartoon()->parts));
     }
 
     /**

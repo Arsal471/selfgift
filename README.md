@@ -5,7 +5,7 @@ The good you do today is a gift your future self gets to open. Every entry is a 
 ## Running it
 
 1. Press **Start All** in Laragon (for MySQL).
-2. In this folder: `php artisan serve`
+2. In this folder: `composer start` (about ten times faster than `php artisan serve`, because PHP keeps the compiled code)
 3. In the browser: http://localhost:8000
 
 After changing CSS or Blade classes, run `npm run build` (or `npm run dev` while working).
@@ -14,13 +14,14 @@ On a new machine: create a MySQL database named `selfgift`, then run `composer s
 
 ## What it does
 
-Today (write, open, repeat, edit and remove gifts), Special days, Goals, Reports, Timeline, For a friend, daily calendar reminder, data download, share card, PWA install.
+Today (write, open, repeat, edit and remove gifts), Special days, Goals, Reports, Timeline, For a friend, a cartoon avatar for everyone, daily calendar reminder, data download, share card, PWA install.
 
 ## Where the code is
 
 - `app/Actions/`: every rule for writing data (gifts, special days, goals, gifts for friends). An API can use them too
 - `app/Livewire/GiftForm.php`: the gift fields shared by the new gift and edit gift forms
 - `app/Support/GoalPace.php`: the three pace formulas. `app/Support/GiftReport.php`: reports
+- `app/Support/Cartoon.php`: the avatar's choices. `app/Support/CartoonArt.php`: draws it
 - `resources/views/pages/`: Livewire screens
 - `resources/js/`: report chart and share card. `public/sw.js`: offline page
 

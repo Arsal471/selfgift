@@ -154,11 +154,14 @@ new class extends GiftForm {
 
     @if ($this->arrivals->isNotEmpty())
         <section aria-labelledby="arrivals-heading" class="flex flex-col gap-4" data-test="arrivals">
-            <div>
-                <flux:heading size="xl" level="1" id="arrivals-heading">{{ __('A gift from your past self') }}</flux:heading>
-                @if ($this->arrivals->contains(fn ($gift) => ! $gift->isOpened()))
-                    <flux:text class="mt-1">{{ __('Tap to open it.') }}</flux:text>
-                @endif
+            <div class="flex items-end justify-between gap-3">
+                <div class="pb-2">
+                    <flux:heading size="xl" level="1" id="arrivals-heading">{{ __('A gift from your past self') }}</flux:heading>
+                    @if ($this->arrivals->contains(fn ($gift) => ! $gift->isOpened()))
+                        <flux:text class="mt-1">{{ __('Tap to open it.') }}</flux:text>
+                    @endif
+                </div>
+                <x-my-cartoon class="-mb-4" :pose="$this->arrivals->every(fn ($gift) => $gift->isOpened()) ? 'cheer' : 'gift'" />
             </div>
 
             <div @class(['grid gap-4', 'sm:grid-cols-2' => $this->arrivals->count() > 1])>
@@ -217,12 +220,17 @@ new class extends GiftForm {
     @endif
 
     <section aria-labelledby="give-heading" class="flex flex-col gap-5">
-        <div>
-            <flux:heading size="xl" :level="$this->arrivals->isEmpty() ? 1 : 2" id="give-heading">{{ __('What good did you do today?') }}</flux:heading>
-            @if ($this->givenToday->isNotEmpty())
-                <flux:text class="mt-1" data-test="given-today">{{ __('Gifts given today: :count', ['count' => $this->givenToday->count()]) }}</flux:text>
-            @elseif ($this->arrivals->isEmpty() && $this->sealed->isEmpty() && $this->recent->isEmpty())
-                <flux:text class="mt-1">{{ __('Write one line and seal it. Tomorrow morning you open it here.') }}</flux:text>
+        <div class="flex items-end justify-between gap-3">
+            <div class="pb-2">
+                <flux:heading size="xl" :level="$this->arrivals->isEmpty() ? 1 : 2" id="give-heading">{{ __('What good did you do today?') }}</flux:heading>
+                @if ($this->givenToday->isNotEmpty())
+                    <flux:text class="mt-1" data-test="given-today">{{ __('Gifts given today: :count', ['count' => $this->givenToday->count()]) }}</flux:text>
+                @elseif ($this->arrivals->isEmpty() && $this->sealed->isEmpty() && $this->recent->isEmpty())
+                    <flux:text class="mt-1">{{ __('Write one line and seal it. Tomorrow morning you open it here.') }}</flux:text>
+                @endif
+            </div>
+            @if ($this->arrivals->isEmpty())
+                <x-my-cartoon class="-mb-5" pose="wave" />
             @endif
         </div>
 

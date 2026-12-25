@@ -3,7 +3,8 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
-use App\Support\Avatars;
+use App\Support\Cartoon;
+use App\Support\CartoonArt;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -25,25 +26,57 @@ class AvatarTest extends TestCase
         $this->actingAs($this->user);
     }
 
-    public function test_every_account_starts_with_a_picture(): void
+    public function test_every_account_starts_with_a_cartoon(): void
     {
-        foreach (Avatars::NAMES as $name) {
-            $this->assertFileExists(public_path("avatars/{$name}.svg"));
+        $this->get('/today')->assertOk()->assertSee($this->user->avatarUrl())->assertSee($this->user->cartoonUrl('wave'))->assertSee('Make it you');
+        $this->get('/settings/avatar')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
+
+        foreach (CartoonArt::POSES as $pose) {
+            $this->get("/settings/cartoon/{$pose}")->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
         }
 
-        $this->assertContains($this->user->avatarName(), Avatars::NAMES);
-        $this->get('/today')->assertOk()->assertSee($this->user->avatarUrl());
-        $this->get('/settings/profile')->assertOk()->assertSee('data-test="avatar-fox"', false);
-        $this->get('/settings/avatar')->assertNotFound();
+        $this->get('/settings/cartoon/dance')->assertNotFound();
+        auth()->logout();
+        $this->get('/settings/cartoon/wave')->assertRedirect('/login');
+        $this->get('/avatar')->assertRedirect('/login');
     }
 
-    public function test_a_ready_made_picture_can_be_picked(): void
+    public function test_every_choice_draws_a_valid_and_different_picture(): void
     {
-        Livewire::test('pages::settings.avatar')->call('pick', 'owl')->assertHasNoErrors()->assertDispatched('avatar-changed');
-        $this->assertStringEndsWith('/avatars/owl.svg', $this->user->fresh()->avatarUrl());
+        foreach (Cartoon::OPTIONS as $part => $options) {
+            // A headwear colour shows only with headwear on.
+            $base = Cartoon::from($part === 'hat_color' ? ['hat' => 'cap'] : []);
+            $pictures = [];
 
-        Livewire::test('pages::settings.avatar')->call('pick', '../secret')->assertHasErrors('avatar');
-        $this->assertSame('owl', $this->user->fresh()->avatar);
+            foreach ($options as $option) {
+                $picture = (new CartoonArt($base->with($part, $option)))->body();
+                $this->assertNotFalse(simplexml_load_string($picture), "{$part} {$option}");
+                $pictures[] = $picture;
+            }
+
+            $this->assertCount(count($options), array_unique($pictures), $part);
+        }
+    }
+
+    public function test_a_person_makes_and_saves_a_cartoon(): void
+    {
+        $this->get('/avatar')->assertOk();
+
+        $page = Livewire::test('pages::avatar-maker')
+            ->call('choose', 'hair', 'curly')->call('choose', 'glasses', 'round')
+            ->call('choose', 'top', '"><script>')->call('choose', 'tail', 'long');
+        $this->assertNull($this->user->fresh()->cartoon);
+
+        $page->set('tab', 'extras')->assertDontSee('Headwear colour')->call('choose', 'hat', 'hijab')->assertSee('Headwear colour')
+            ->call('save')->assertDispatched('avatar-changed');
+
+        $saved = $this->user->fresh()->cartoon;
+        $this->assertSame(['curly', 'round', 'hijab', 'hoodie'], [$saved['hair'], $saved['glasses'], $saved['hat'], $saved['top']]);
+        $this->assertSame(array_keys(Cartoon::OPTIONS), array_keys($saved));
+
+        $page->call('surprise')->call('save');
+        $this->assertNotSame($saved, $this->user->fresh()->cartoon);
+        $this->actingAs($this->user->fresh())->get('/today')->assertDontSee('Make it you');
     }
 
     public function test_an_own_photo_becomes_a_small_private_square(): void
@@ -55,7 +88,7 @@ class AvatarTest extends TestCase
         $this->actingAs($this->user->fresh())->get('/settings/avatar')->assertOk()->assertHeader('Content-Type', 'image/jpeg');
 
         // Another person never gets it, and neither does a guest.
-        $this->actingAs(User::factory()->create())->get('/settings/avatar')->assertNotFound();
+        $this->actingAs(User::factory()->create())->get('/settings/avatar')->assertHeader('Content-Type', 'image/svg+xml');
         auth()->logout();
         $this->get('/settings/avatar')->assertRedirect('/login');
 
@@ -64,7 +97,7 @@ class AvatarTest extends TestCase
         Livewire::test('pages::settings.avatar')->set('photo', UploadedFile::fake()->image('new.jpg', 300, 500));
         Storage::assertMissing($first);
         $second = $this->user->fresh()->avatar_photo;
-        Livewire::actingAs($this->user->fresh())->test('pages::settings.avatar')->call('pick', 'cat');
+        Livewire::actingAs($this->user->fresh())->test('pages::settings.avatar')->call('useCartoon');
         Storage::assertMissing($second);
         $this->assertNull($this->user->fresh()->avatar_photo);
     }

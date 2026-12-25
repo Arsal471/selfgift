@@ -50,6 +50,10 @@
             "npm install",
             "npm run build"
         ],
+        "start": [
+            "Composer\\Config::disableProcessTimeout",
+            "cd public && php -d zend_extension=opcache -d opcache.enable_cli=1 -S localhost:8000 ../vendor/laravel/framework/src/Illuminate/Foundation/resources/server.php"
+        ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
             "@php artisan dev"

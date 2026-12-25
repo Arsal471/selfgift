@@ -71,6 +71,9 @@
                         <flux:menu.item :href="route('friends')" icon="user-plus" wire:navigate>
                             {{ __('For a friend') }}
                         </flux:menu.item>
+                        <flux:menu.item :href="route('avatar.edit')" icon="face-smile" wire:navigate>
+                            {{ __('My avatar') }}
+                        </flux:menu.item>
                         <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                             {{ __('Settings') }}
                         </flux:menu.item>

@@ -3,23 +3,28 @@
 namespace App\Actions\Avatars;
 
 use App\Models\User;
-use App\Support\Avatars;
+use App\Support\Cartoon;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 class ChangeAvatar
 {
     private const int SIDE = 256;
 
-    public function pick(User $user, string $name): void
+    /**
+     * Keep a cartoon and show it in place of a photo.
+     */
+    public function cartoon(User $user, Cartoon $cartoon): void
     {
-        Validator::make(['avatar' => $name], ['avatar' => [Rule::in(Avatars::NAMES)]])->validate();
+        $this->replace($user, ['cartoon' => $cartoon->parts, 'avatar_photo' => null]);
+    }
 
-        $this->replace($user, ['avatar' => $name, 'avatar_photo' => null]);
+    public function removePhoto(User $user): void
+    {
+        $this->replace($user, ['avatar_photo' => null]);
     }
 
     public function photo(User $user, UploadedFile $photo): void
@@ -35,7 +40,7 @@ class ChangeAvatar
     }
 
     /**
-     * @param  array<string, string|null>  $changes
+     * @param  array<string, array<string, string>|string|null>  $changes
      */
     private function replace(User $user, array $changes): void
     {
