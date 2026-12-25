@@ -8,11 +8,32 @@ namespace App\Support;
 readonly class CartoonArt
 {
     /** Browsers keep the pictures. Raise this when the drawing changes. */
-    public const int VERSION = 1;
+    public const int VERSION = 2;
 
     public const array POSES = ['stand', 'wave', 'cheer', 'gift'];
 
     private const string INK = '#2b1d17';
+
+    /**
+     * How the whole person moves. A wave or a cheer comes right away and again every few
+     * seconds. Someone who asked their device for less motion sees a still picture.
+     */
+    private const string MOTION = <<<'CSS'
+        <style>@media (prefers-reduced-motion:no-preference){
+        .head{transform-origin:120px 150px;animation:tilt 5s ease-in-out infinite}
+        .eyes{transform-origin:120px 99px;animation:blink 4.3s 1s infinite}
+        .wave{transform-origin:56px 190px;animation:wave 9s .5s infinite}
+        .cheer{transform-origin:88px 186px;animation:cheer 6s ease-in-out infinite}
+        .jump{transform-origin:120px 425px;animation:jump 6s ease-in-out infinite}
+        .shadow{transform-origin:120px 425px;animation:shadow 6s ease-in-out infinite}
+        @keyframes tilt{0%,100%{transform:rotate(-1.5deg)}50%{transform:rotate(2deg) translateY(1.5px)}}
+        @keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.08)}}
+        @keyframes wave{0%,30%,100%{transform:rotate(0)}3%,12%,21%{transform:rotate(-30deg)}7.5%,16.5%,25.5%{transform:rotate(8deg)}}
+        @keyframes cheer{0%,32%,100%{transform:rotate(0)}4%,12%,20%,28%{transform:rotate(12deg)}8%,16%,24%{transform:rotate(-8deg)}}
+        @keyframes jump{0%,10%,20%,30%,100%{transform:scale(1.02,.97)}5%,15%,25%{transform:translateY(-24px)}35%,95%{transform:none}}
+        @keyframes shadow{0%,10%,20%,30%,100%{transform:none}5%,15%,25%{transform:scale(.75)}}
+        }</style>
+        CSS;
 
     /** @var array<string, string> */
     private array $is;
@@ -23,11 +44,15 @@ readonly class CartoonArt
     }
 
     /**
-     * The whole person, standing, waving, cheering or holding a gift.
+     * The whole person, moving: waving, cheering, or waving with a gift in the other hand.
      */
     public function body(string $pose = 'stand'): string
     {
-        return $this->svg('0 0 240 440', '<ellipse cx="120" cy="425" rx="70" ry="8" fill="#000" opacity=".12"/>'.$this->person($pose));
+        $cheers = $pose === 'cheer';
+
+        return $this->svg('0 0 240 440', self::MOTION
+            .'<ellipse'.($cheers ? ' class="shadow"' : '').' cx="120" cy="425" rx="70" ry="8" fill="#000" opacity=".12"/>'
+            .'<g'.($cheers ? ' class="jump"' : '').'>'.$this->person($pose).'</g>');
     }
 
     /**
@@ -67,13 +92,13 @@ readonly class CartoonArt
     {
         $width = ['slim' => .88, 'medium' => 1, 'broad' => 1.14][$this->is['build']];
 
-        return $this->hairBehind()
+        return '<g class="head">'.$this->hairBehind().'</g>'
             .'<g transform="translate('.(120 - 120 * $width).') scale('.$width.' 1)">'
-            .$this->shoes().$this->bottom().$this->arm(true, $pose).$this->arm(false, $pose === 'wave' ? 'stand' : $pose)
+            .$this->shoes().$this->bottom().$this->arm(true, $pose === 'gift' ? 'wave' : $pose).$this->arm(false, $pose === 'wave' ? 'stand' : $pose)
             .$this->neck().$this->top()
-            .($pose === 'gift' ? $this->gift().$this->arm(true, 'hold').$this->arm(false, 'hold') : '')
+            .($pose === 'gift' ? '<g transform="translate(12 0)">'.$this->gift().'</g>'.$this->arm(false, 'hold') : '')
             .'</g>'
-            .$this->head();
+            .'<g class="head">'.$this->head().'</g>';
     }
 
     private function shoes(): string
@@ -127,12 +152,17 @@ readonly class CartoonArt
         if ($pose === 'hold') {
             $arm .= $this->line($upper.$fore, $long ? $sleeve : $skin, $long ? 22 : 16).'<circle cx="'.$hand[0].'" cy="'.$hand[1].'" r="9" fill="'.$skin.'"/>';
         } else {
-            $arm .= $this->line($upper.$fore, $long ? $sleeve : $skin, $long ? 23 : 16);
+            // The part below the elbow is on its own, so that it can wave.
+            $elbow = str_replace('L', 'M', (string) strrchr($upper, 'L'));
+            $arm = '<g'.($pose === 'wave' ? ' class="wave"' : '').'>'.$arm.$this->line($elbow.$fore, $long ? $sleeve : $skin, $long ? 23 : 16).'</g>'
+                .$this->line($upper, $long ? $sleeve : $skin, $long ? 23 : 16);
             // A short sleeve ends above the elbow.
             $arm .= $long ? '' : $this->line(preg_replace_callback(
                 '/L(\d+) (\d+)/', fn (array $to) => 'L'.round(88 + ($to[1] - 88) * .62).' '.round(186 + ($to[2] - 186) * .62), $upper,
             ) ?? $upper, $sleeve, 25);
         }
+
+        $arm = $pose === 'cheer' ? '<g class="cheer">'.$arm.'</g>' : $arm;
 
         return $left ? $arm : $this->mirror($arm);
     }
@@ -186,7 +216,7 @@ readonly class CartoonArt
             .$this->path('M77 88q0-44 43-44t43 44v12q0 24-14 37-13 12-29 12t-29-12Q77 124 77 100z', $skin)
             .($hidden ? '' : $this->beard())
             .'<g fill="#f43f5e" opacity=".16"><circle cx="93" cy="118" r="8"/><circle cx="147" cy="118" r="8"/></g>'
-            .$this->eyes().$this->brows()
+            .'<g class="eyes">'.$this->eyes().'</g>'.$this->brows()
             .$this->line('M118 104q-5 9-3 11 3 2 7 1', $this->shade($skin, .7), 2.6)
             .$this->mouth()
             .$this->glasses().$this->hair().$this->hat();

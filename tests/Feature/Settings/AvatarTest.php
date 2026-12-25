@@ -22,13 +22,13 @@ class AvatarTest extends TestCase
         parent::setUp();
 
         Storage::fake('local');
-        $this->user = User::factory()->create();
+        $this->user = User::factory()->create(['name' => 'Sana Khan']);
         $this->actingAs($this->user);
     }
 
     public function test_every_account_starts_with_a_cartoon(): void
     {
-        $this->get('/today')->assertOk()->assertSee($this->user->avatarUrl())->assertSee($this->user->cartoonUrl('wave'))->assertSee('Make it you');
+        $this->get('/today')->assertOk()->assertSee($this->user->avatarUrl())->assertSee($this->user->cartoonUrl('wave'))->assertSee('Make it you')->assertSee('Hi, Sana!');
         $this->get('/settings/avatar')->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
 
         foreach (CartoonArt::POSES as $pose) {
