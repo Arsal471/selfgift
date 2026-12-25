@@ -47,7 +47,7 @@ class GiftTest extends TestCase
     public function test_invalid_gifts_are_refused(array $input, string $field): void
     {
         Livewire::test('pages::today')
-            ->set(['note' => 'Read a book', ...$input])
+            ->set(['note' => 'Read a book', 'when' => 'date', 'for_date' => '2026-12-28', ...$input])
             ->call('give')
             ->assertHasErrors($field);
 
@@ -66,6 +66,9 @@ class GiftTest extends TestCase
             'same day' => [['for_date' => '2026-12-25'], 'for_date'],
             'already passed' => [['given_on' => '2026-12-20', 'for_date' => '2026-12-22'], 'for_date'],
             'not a date' => [['for_date' => 'soon'], 'for_date'],
+            'no date' => [['for_date' => ''], 'for_date'],
+            'year typed as 26' => [['given_on' => '0026-12-25'], 'given_on'],
+            'year too far' => [['for_date' => '2926-12-28'], 'for_date'],
         ];
     }
 
@@ -107,7 +110,60 @@ class GiftTest extends TestCase
         $this->assertSame('2026-12-26 07:00:00', $gift->fresh()->opened_at->toDateTimeString());
 
         $this->travelTo('2026-12-27 07:00:00');
-        Livewire::test('pages::today')->assertDontSeeHtml('data-test="arrivals"');
+        Livewire::test('pages::today')->assertDontSeeHtml('data-test="arrivals"')->assertSeeHtml('data-test="recent"');
+    }
+
+    public function test_the_note_of_an_unopened_gift_is_nowhere_on_the_page(): void
+    {
+        Gift::factory()->for($this->user)->arrived()->create(['note' => 'Surprise deed']);
+
+        $this->get('/today')->assertSee('data-test="open-gift"', false)->assertDontSee('Surprise deed');
+    }
+
+    public function test_a_sealed_gift_can_be_corrected(): void
+    {
+        $gift = Gift::factory()->for($this->user)->create(['note' => 'Tpyo']);
+
+        Livewire::test('pages::gift-editor')
+            ->dispatch('edit-gift', id: $gift->id)
+            ->assertSet('note', 'Tpyo')->assertSet('when', 'date')
+            ->set(['note' => 'Typo', 'for_date' => '2027-01-05', 'type' => 'points', 'value' => '20'])
+            ->call('save')->assertHasNoErrors()->assertDispatched('gift-changed');
+
+        $gift->refresh();
+        $this->assertSame(['Typo', '2027-01-05', 20], [$gift->note, $gift->for_date->toDateString(), $gift->value]);
+    }
+
+    public function test_a_gift_that_came_keeps_its_day_when_corrected(): void
+    {
+        $gift = Gift::factory()->for($this->user)->arrived()->create();
+
+        $editor = Livewire::test('pages::gift-editor')->dispatch('edit-gift', id: $gift->id)
+            ->set(['note' => 'Better words', 'when' => 'date', 'for_date' => '2027-03-01'])
+            ->call('save')->assertHasNoErrors();
+        $this->assertSame(['Better words', '2026-12-25'], [$gift->fresh()->note, $gift->fresh()->for_date->toDateString()]);
+
+        $editor->dispatch('edit-gift', id: $gift->id)->set('given_on', '2026-12-25')->call('save')->assertHasErrors('given_on');
+    }
+
+    public function test_a_gift_can_be_removed(): void
+    {
+        $gift = Gift::factory()->for($this->user)->create();
+        $other = Gift::factory()->for($this->user)->create();
+
+        Livewire::test('pages::gift-editor')->dispatch('ask-delete-gift', id: $gift->id)->call('delete');
+
+        $this->assertModelMissing($gift);
+        $this->assertModelExists($other);
+    }
+
+    public function test_repeating_marks_the_deed_as_given_today(): void
+    {
+        Gift::factory()->for($this->user)->create(['note' => 'Walk', 'given_on' => '2026-12-20', 'for_date' => '2026-12-21'])
+            ->forceFill(['opened_at' => '2026-12-21 08:00:00'])->save();
+
+        $page = Livewire::test('pages::today')->assertDontSee('Given today');
+        $page->call('again', $this->user->gifts()->first()->id)->assertSee('Given today')->assertSee('Gifts given today: 1');
     }
 
     public function test_an_unopened_gift_keeps_waiting(): void
@@ -145,6 +201,9 @@ class GiftTest extends TestCase
 
         Livewire::test('pages::today')->call('open', $theirs->id)->assertNotFound();
         Livewire::test('pages::today')->call('again', $theirs->id)->assertNotFound();
+
+        Livewire::test('pages::gift-editor')->dispatch('edit-gift', id: $theirs->id)->assertNotFound();
+        Livewire::test('pages::gift-editor')->dispatch('ask-delete-gift', id: $theirs->id)->assertNotFound();
 
         $this->assertNull($theirs->fresh()->opened_at);
         $this->assertDatabaseCount('gifts', 1);

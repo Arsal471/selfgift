@@ -4,6 +4,7 @@ namespace App\Actions\FriendGifts;
 
 use App\Models\FriendGift;
 use App\Models\User;
+use App\Support\DateRange;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -23,11 +24,12 @@ class CreateFriendGift
         $data = Validator::make($input, [
             'friend_name' => ['required', 'string', 'max:60'],
             'note' => ['required', 'string', 'max:'.FriendGift::NOTE_MAX],
-            'opens_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:today'],
+            'opens_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:today', 'before_or_equal:'.DateRange::LAST],
         ], [
             'friend_name.required' => __('Write your friend\'s name.'),
             'note.required' => __('Write what you want to give.'),
             'opens_on.after_or_equal' => __('This day has already passed.'),
+            'opens_on.before_or_equal' => __('Check the year.'),
         ])->validate();
 
         $gift = $user->friendGifts()->make($data);

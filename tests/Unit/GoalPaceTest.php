@@ -37,6 +37,13 @@ class GoalPaceTest extends TestCase
         $this->assertSame(GoalStatus::Behind, $pace->status);
     }
 
+    public function test_no_finish_date_is_guessed_from_too_little(): void
+    {
+        $this->assertNull($this->pace(1, '2026-12-02')->projectedFinish());
+        $this->assertNull($this->pace(5)->projectedFinish()); // years away
+        $this->assertNotNull($this->pace(55)->projectedFinish());
+    }
+
     #[DataProvider('statuses')]
     public function test_status(int $achieved, string $today, GoalStatus $expected): void
     {

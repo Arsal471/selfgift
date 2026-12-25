@@ -2,6 +2,7 @@
 
 use App\Actions\FriendGifts\CreateFriendGift;
 use App\Models\FriendGift;
+use App\Support\DateRange;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
@@ -55,22 +56,26 @@ new class extends Component {
             <flux:text class="mt-1">{{ __('Your friend opens it by link on the day you pick. No account needed. They see it is from :name.', ['name' => auth()->user()->name]) }}</flux:text>
         </div>
 
-        <form wire:submit="give" class="flex flex-col gap-4">
+        @if (in_array(request()->getHost(), ['localhost', '127.0.0.1'], true))
+            <flux:callout icon="information-circle" :text="__('The app runs only on this computer for now, so the link opens only here. It works for friends once the app is online.')" />
+        @endif
+
+        <form wire:submit="give" class="flex flex-col gap-5 rounded-2xl border border-zinc-200 bg-zinc-50 p-5 dark:border-zinc-700 dark:bg-zinc-900/40">
             <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
-                <flux:input wire:model="friend_name" :label="__('Friend\'s name')" maxlength="60" autocomplete="off" required />
-                <flux:input type="date" wire:model="opens_on" :label="__('Opens on')" min="{{ today()->toDateString() }}" required />
+                <flux:input wire:model="friend_name" :label="__('Friend\'s name')" maxlength="60" autocomplete="off" />
+                <flux:input type="date" wire:model="opens_on" :label="__('Opens on')" min="{{ today()->toDateString() }}" max="{{ DateRange::LAST }}" />
             </div>
-            <flux:textarea wire:model="note" :label="__('Your note')" :placeholder="__('I made dua for your exam today.')" rows="3" maxlength="{{ FriendGift::NOTE_MAX }}" required />
-            <flux:button type="submit" variant="primary">{{ __('Seal and make a link') }}</flux:button>
+            <flux:textarea wire:model="note" :label="__('Your note')" :placeholder="__('I made dua for your exam today.')" rows="3" maxlength="{{ FriendGift::NOTE_MAX }}" />
+            <flux:button type="submit" variant="primary" icon="gift">{{ __('Seal and make a link') }}</flux:button>
         </form>
     </section>
 
     @if ($this->gifts->isNotEmpty())
         <section class="flex flex-col gap-3" data-test="friend-gifts">
             <flux:heading size="lg" level="2">{{ __('Gifts you made') }}</flux:heading>
-            <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+            <ul class="flex flex-col gap-4">
                 @foreach ($this->gifts as $gift)
-                    <li wire:key="friend-{{ $gift->id }}" class="flex flex-col gap-3 py-4">
+                    <li wire:key="friend-{{ $gift->id }}" class="flex flex-col gap-3 rounded-2xl border border-zinc-200 p-5 dark:border-zinc-700">
                         <div>
                             <p class="font-medium break-words text-zinc-900 dark:text-white">{{ __('For :name', ['name' => $gift->friend_name]) }}</p>
                             <p class="text-sm break-words text-zinc-700 dark:text-zinc-300">{{ $gift->note }}</p>
@@ -78,8 +83,9 @@ new class extends Component {
                                 {{ $gift->opened_at ? __('Opened on :date', ['date' => $gift->opened_at->format('j M')]) : __('Not opened yet. Opens on :date.', ['date' => $gift->opens_on->format('j M Y')]) }}
                             </flux:text>
                         </div>
-                        <div class="flex items-start gap-2">
+                        <div class="flex items-center gap-2">
                             <flux:input size="sm" readonly copyable value="{{ $gift->url() }}" aria-label="{{ __('Link for :name', ['name' => $gift->friend_name]) }}" />
+                            <flux:button size="sm" href="https://wa.me/?text={{ rawurlencode(__('I sealed a gift for you: :url', ['url' => $gift->url()])) }}" target="_blank" rel="noopener noreferrer">WhatsApp</flux:button>
                             <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete({{ $gift->id }})" wire:confirm="{{ __('Remove this gift? Its link stops working.') }}" aria-label="{{ __('Remove') }}: {{ $gift->friend_name }}" />
                         </div>
                     </li>

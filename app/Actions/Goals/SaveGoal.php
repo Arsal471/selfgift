@@ -6,6 +6,7 @@ use App\Actions\FindOrCreateCategory;
 use App\Enums\RewardType;
 use App\Models\Goal;
 use App\Models\User;
+use App\Support\DateRange;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -31,8 +32,8 @@ class SaveGoal
             'type' => ['required', Rule::enum(RewardType::class)->only(RewardType::countable())],
             'target' => ['bail', 'required', 'integer', 'between:1,10000000'],
             'category' => ['nullable', 'string', 'max:40'],
-            'starts_on' => ['bail', 'required', 'date_format:Y-m-d'],
-            'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after:starts_on', 'after_or_equal:today'],
+            'starts_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.DateRange::FIRST],
+            'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after:starts_on', 'after_or_equal:today', 'before_or_equal:'.DateRange::LAST],
         ], [
             'name.required' => __('Give this goal a name.'),
             'target.required' => __('Write a number.'),
@@ -40,6 +41,7 @@ class SaveGoal
             'target.between' => __('Write a number from :min to :max.'),
             'ends_on.after' => __('The last day comes after the first day.'),
             'ends_on.after_or_equal' => __('This day has already passed.'),
+            ...DateRange::messages('starts_on', 'ends_on'),
         ])->validate();
 
         return DB::transaction(function () use ($user, $goal, $data) {

@@ -45,15 +45,20 @@ new class extends Component {
     </div>
 
     @if ($gift->opened_at)
-        <div role="status" @class(['rounded-xl border border-accent/30 bg-accent/5 p-6 text-start', 'gift-reveal' => $justOpened])>
+        <div role="status" @class(['relative rounded-2xl border border-accent/30 bg-accent/5 p-6 text-start', 'gift-reveal' => $justOpened])>
+            @if ($justOpened)
+                <x-confetti />
+            @endif
             <p class="text-lg font-medium break-words whitespace-pre-line text-zinc-900 dark:text-white">{{ $gift->note }}</p>
         </div>
     @elseif ($gift->hasArrived())
-        <button type="button" wire:click="open" wire:loading.attr="disabled" class="gift-wrapped relative flex min-h-44 cursor-pointer items-end overflow-hidden rounded-xl bg-accent p-5 pe-20 text-start font-medium text-accent-foreground transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data-test="open-friend-gift">
+        <button type="button" wire:click="open" wire:loading.attr="disabled" class="gift-wrapped relative flex min-h-44 cursor-pointer items-end overflow-hidden rounded-2xl bg-accent p-5 pe-24 text-start font-medium text-accent-foreground transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent" data-test="open-friend-gift">
+            <x-bow />
             {{ __('Tap to open it.') }}
         </button>
     @else
-        <div class="gift-wrapped relative flex min-h-44 flex-col justify-end overflow-hidden rounded-xl bg-accent p-5 pe-20 text-start text-accent-foreground">
+        <div class="gift-wrapped relative flex min-h-44 flex-col justify-end overflow-hidden rounded-2xl bg-accent p-5 pe-24 text-start text-accent-foreground">
+            <x-bow />
             <p class="text-2xl font-semibold">{{ $gift->daysLeft() === 1 ? __('Opens tomorrow') : __(':days days left', ['days' => $gift->daysLeft()]) }}</p>
             <p>{{ __('Come back on :date with this same link.', ['date' => $gift->opens_on->format('j M Y')]) }}</p>
         </div>

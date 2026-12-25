@@ -1,9 +1,9 @@
-@props(['label'])
+@props(['label', 'id' => 'category-names'])
 
 <div>
-    <flux:input wire:model="category" :label="$label" :placeholder="__('Study, health, savings')" maxlength="40" list="category-names" autocomplete="off" />
-    <datalist id="category-names">
-        @foreach (auth()->user()->categories()->orderBy('name')->pluck('name') as $name)
+    <flux:input wire:model="category" :label="$label" :placeholder="__('Study, health, savings')" maxlength="40" :list="$id" autocomplete="off" />
+    <datalist id="{{ $id }}">
+        @foreach (auth()->user()->categories()->inUse()->pluck('name') as $name)
             <option value="{{ $name }}"></option>
         @endforeach
     </datalist>

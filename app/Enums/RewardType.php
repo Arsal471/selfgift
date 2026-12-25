@@ -43,13 +43,24 @@ enum RewardType: string
     }
 
     /**
-     * An amount in this type's own unit. Daily rates may be fractions; rupees are rounded up.
+     * A pace. Less than one a day reads better as a weekly number than as "0.2 deeds".
+     */
+    public function rate(float $perDay): string
+    {
+        return $perDay > 0 && $perDay < 1
+            ? __(':amount a week', ['amount' => $this->format($perDay * 7)])
+            : __(':amount a day', ['amount' => $this->format($perDay)]);
+    }
+
+    /**
+     * An amount in this type's own unit. Deeds and rupees are whole, rounded up;
+     * points keep one decimal.
      */
     public function format(int|float $amount): string
     {
-        $number = $this === self::Money || is_int($amount)
-            ? number_format(ceil($amount))
-            : preg_replace('/\.0$/', '', number_format(max(0.1, $amount), 1));
+        $number = $this === self::Points && is_float($amount)
+            ? preg_replace('/\.0$/', '', number_format($amount > 0 ? max(0.1, $amount) : 0, 1))
+            : number_format(ceil(round($amount, 4)));
 
         return match ($this) {
             self::Action => __(':n deeds', ['n' => $number]),

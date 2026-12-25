@@ -4,6 +4,7 @@ namespace App\Actions\SpecialDays;
 
 use App\Models\SpecialDay;
 use App\Models\User;
+use App\Support\DateRange;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\ValidationException;
@@ -27,11 +28,12 @@ class SaveSpecialDay
 
         $data = Validator::make($input, [
             'name' => ['required', 'string', 'max:60'],
-            'date' => $fixed ? ['exclude'] : ['bail', 'required', 'date_format:Y-m-d', 'after:today'],
+            'date' => $fixed ? ['exclude'] : ['bail', 'required', 'date_format:Y-m-d', 'after:today', 'before_or_equal:'.DateRange::LAST],
         ], [
             'name.required' => __('Give this day a name.'),
             'name.max' => __('Keep it to one line, :max characters at most.'),
             'date.after' => __('Pick a day after today.'),
+            'date.before_or_equal' => __('Check the year.'),
         ])->validate();
 
         return DB::transaction(function () use ($user, $day, $data) {

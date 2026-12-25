@@ -73,8 +73,19 @@ readonly class GoalPace
         return (int) round($this->daysElapsed * 100 / $this->totalDays);
     }
 
+    public function left(): int
+    {
+        return max(0, $this->target - $this->achieved);
+    }
+
+    /**
+     * Null while a guess would say more about the first days than about the goal:
+     * before day three, or when it lands more than one whole goal length late.
+     */
     public function projectedFinish(): ?CarbonImmutable
     {
-        return $this->daysEarly === null ? null : $this->endsOn->subDays($this->daysEarly);
+        return $this->daysEarly === null || $this->daysElapsed < 3 || $this->daysEarly < -$this->totalDays
+            ? null
+            : $this->endsOn->subDays($this->daysEarly);
     }
 }

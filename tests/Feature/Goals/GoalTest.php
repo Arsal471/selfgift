@@ -94,6 +94,28 @@ class GoalTest extends TestCase
         $this->assertDatabaseCount('goals', 0);
     }
 
+    public function test_a_year_typed_as_two_digits_is_refused(): void
+    {
+        Livewire::test('pages::goals')
+            ->set(['name' => 'Walk', 'target' => '10', 'starts_on' => '0026-12-23', 'ends_on' => '2027-01-21'])
+            ->call('save')->assertHasErrors('starts_on');
+    }
+
+    public function test_slow_goals_speak_in_weeks(): void
+    {
+        $goal = Goal::factory()->for($this->user)->create(['type' => 'action', 'target' => 13, 'starts_on' => '2026-12-23', 'ends_on' => '2027-03-22']);
+
+        $this->assertSame('It starts today. 2 deeds a week will do.', $goal->message($goal->pace()));
+    }
+
+    public function test_a_category_nobody_uses_is_not_suggested(): void
+    {
+        $this->user->categories()->create(['name' => 'Stduy']);
+        Gift::factory()->for($this->user)->create(['category_id' => $this->user->categories()->create(['name' => 'Study'])->id]);
+
+        $this->assertSame(['Study'], $this->user->categories()->inUse()->pluck('name')->all());
+    }
+
     public function test_bad_goals_are_refused(): void
     {
         Livewire::test('pages::goals')

@@ -3,11 +3,10 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+    <body class="min-h-screen bg-white dark:bg-zinc-800" data-offline="{{ __('Could not reach the app. Check that it is running and try again.') }}">
+        <flux:sidebar sticky class="max-lg:hidden! border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
-                <flux:sidebar.collapse class="lg:hidden" />
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
@@ -40,7 +39,7 @@
 
         <!-- Mobile User Menu -->
         <flux:header class="lg:hidden">
-            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+            <x-app-logo href="{{ route('dashboard') }}" wire:navigate />
 
             <flux:spacer />
 
@@ -48,6 +47,7 @@
                 <flux:profile
                     :initials="auth()->user()->initials()"
                     icon-trailing="chevron-down"
+                    :aria-label="__('Account menu')"
                 />
 
                 <flux:menu>
@@ -70,6 +70,9 @@
                     <flux:menu.separator />
 
                     <flux:menu.radio.group>
+                        <flux:menu.item :href="route('friends')" icon="user-plus" wire:navigate>
+                            {{ __('For a friend') }}
+                        </flux:menu.item>
                         <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                             {{ __('Settings') }}
                         </flux:menu.item>
@@ -95,8 +98,27 @@
 
         {{ $slot }}
 
+        <nav class="fixed inset-x-0 bottom-0 z-20 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)] lg:hidden dark:border-zinc-700 dark:bg-zinc-900" aria-label="{{ __('Main menu') }}">
+            <div class="mx-auto grid max-w-xl grid-cols-5">
+                @foreach ([['dashboard', 'gift', __('Today')], ['days', 'calendar-days', __('Special days')], ['goals', 'flag', __('Goals')], ['reports', 'chart-bar', __('Reports')], ['timeline', 'clock', __('Timeline')]] as [$route, $icon, $label])
+                    <a
+                        href="{{ route($route) }}" wire:navigate
+                        @if (request()->routeIs($route)) aria-current="page" @endif
+                        @class([
+                            'flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent',
+                            'text-accent-content' => request()->routeIs($route),
+                            'text-zinc-500 dark:text-zinc-400' => ! request()->routeIs($route),
+                        ])
+                    >
+                        <flux:icon :icon="$icon" :variant="request()->routeIs($route) ? 'solid' : 'outline'" class="size-6" />
+                        {{ $label }}
+                    </a>
+                @endforeach
+            </div>
+        </nav>
+
         @persist('toast')
-            <flux:toast.group>
+            <flux:toast.group position="top end">
                 <flux:toast />
             </flux:toast.group>
         @endpersist

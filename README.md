@@ -14,11 +14,12 @@ Nayi machine par: `selfgift` naam ka MySQL database banayein, phir `composer set
 
 ## Kya kya hai
 
-Aaj (entry, tohfa kholna, dobara), Khaas din, Goals, Reports, Timeline, Dost ke liye, share card, PWA install.
+Aaj (entry, tohfa kholna, dobara, badalna, hatana), Khaas din, Goals, Reports, Timeline, Dost ke liye, share card, PWA install.
 
 ## Code kahan hai
 
 - `app/Actions/`: likhne ke tamam qawaid (tohfe, khaas din, goals, dost ke tohfe). API bhi inhein istemal kar sakti hai
+- `app/Livewire/GiftForm.php`: tohfe ke khane, jo naya banane aur badalne wale dono form istemal karte hain
 - `app/Support/GoalPace.php`: pace ke teen formule. `app/Support/GiftReport.php`: reports
 - `resources/views/pages/`: Livewire screens
 - `resources/js/`: report chart aur share card. `public/sw.js`: offline safha
@@ -28,7 +29,9 @@ Aaj (entry, tohfa kholna, dobara), Khaas din, Goals, Reports, Timeline, Dost ke 
 
 ## Faisle
 
-- Band tohfon ki list mein note chhupa rehta hai, taake kholne ka maza rahe.
+- Band tohfon ki list mein note chhupa rehta hai, taake kholne ka maza rahe. "Dobara" ki list mein bhi sirf khule hue tohfe aate hain.
+- Tohfa badla ya hataya ja sakta hai. Jo tohfa aa chuka ho us ka din nahi badalta.
+- Login 30 din yaad rehta hai (`SESSION_LIFETIME`), kyun ke app rozana kholi jati hai.
 - Streak ya miss kiye hue din kahin nahi dikhaye jate. Na khula tohfa intezar karta rehta hai.
 - Goal mein type zaroori hai, taake rupay aur points kabhi jama na hon. Treat kisi goal mein nahi ginta.
 - Khaas din ki tareekh badle to us ke tohfe bhi sath jate hain. Din hatane se tohfe nahi mitte.

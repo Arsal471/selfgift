@@ -27,6 +27,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property CarbonImmutable $given_on
  * @property CarbonImmutable $for_date
  * @property CarbonImmutable|null $opened_at
+ * @property CarbonImmutable $created_at
  */
 #[Fillable(['note', 'given_on', 'for_date', 'special_day_id', 'type', 'value', 'category_id'])]
 class Gift extends Model
@@ -89,6 +90,14 @@ class Gift extends Model
         ]);
 
         return $parts === [] ? null : implode(' · ', $parts);
+    }
+
+    /**
+     * What makes two gifts "the same deed", whatever their dates.
+     */
+    public function deed(): string
+    {
+        return implode('|', [mb_strtolower($this->note), $this->type->value, $this->value, $this->category_id]);
     }
 
     public function hasArrived(): bool

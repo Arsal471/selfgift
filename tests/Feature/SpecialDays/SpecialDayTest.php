@@ -48,10 +48,10 @@ class SpecialDayTest extends TestCase
         $day = SpecialDay::factory()->for($this->user)->create(['name' => 'Birthday', 'date' => '2027-01-10']);
 
         Livewire::test('pages::today')
-            ->set(['note' => 'Saved for cake', 'special_day_id' => (string) $day->id])
+            ->set(['note' => 'Saved for cake', 'when' => "day-{$day->id}"])
             ->call('give')
             ->assertHasNoErrors()
-            ->assertSee('For Birthday');
+            ->assertSee('Birthday');
 
         $gift = $this->user->gifts()->sole();
         $this->assertSame('2027-01-10', $gift->for_date->toDateString());
@@ -104,7 +104,7 @@ class SpecialDayTest extends TestCase
         Livewire::test('pages::days')->assertDontSee('Their wedding');
         Livewire::test('pages::days')->call('edit', $theirs->id)->assertNotFound();
         Livewire::test('pages::days')->call('delete', $theirs->id)->assertNotFound();
-        Livewire::test('pages::today')->set(['note' => 'Hi', 'special_day_id' => (string) $theirs->id])
+        Livewire::test('pages::today')->set(['note' => 'Hi', 'when' => "day-{$theirs->id}"])
             ->call('give')->assertHasErrors('special_day_id');
 
         $this->assertDatabaseCount('special_days', 1);

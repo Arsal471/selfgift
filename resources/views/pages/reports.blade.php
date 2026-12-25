@@ -137,7 +137,7 @@ new class extends Component {
                 </table>
             </details>
         @else
-            <flux:text>{{ __('Nothing here for this period yet.') }}</flux:text>
+            <x-empty-state icon="chart-bar" :text="__('Nothing here for this period yet.')" />
         @endif
     </section>
 
