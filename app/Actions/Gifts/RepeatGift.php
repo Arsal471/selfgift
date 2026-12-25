@@ -16,6 +16,11 @@ class RepeatGift
     {
         $gift = $user->gifts()->findOrFail($giftId);
 
-        return $this->createGift->handle($user, ['note' => $gift->note]);
+        return $this->createGift->handle($user, [
+            'note' => $gift->note,
+            'type' => $gift->type->value,
+            'value' => $gift->value,
+            'category' => $gift->category?->name,
+        ]);
     }
 }

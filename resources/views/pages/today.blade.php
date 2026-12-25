@@ -3,6 +3,7 @@
 use App\Actions\Gifts\CreateGift;
 use App\Actions\Gifts\OpenGift;
 use App\Actions\Gifts\RepeatGift;
+use App\Enums\RewardType;
 use App\Models\Gift;
 use App\Models\SpecialDay;
 use Flux\Flux;
@@ -19,6 +20,12 @@ new class extends Component {
     public string $for_date = '';
 
     public string $special_day_id = '';
+
+    public string $type = 'action';
+
+    public string $value = '';
+
+    public string $category = '';
 
     /** The day the date fields were last defaulted for. */
     #[Locked]
@@ -47,9 +54,11 @@ new class extends Component {
 
     public function give(CreateGift $createGift): void
     {
-        $gift = $createGift->handle(auth()->user(), $this->only(['note', 'given_on', 'for_date', 'special_day_id']));
+        $gift = $createGift->handle(auth()->user(), $this->only([
+            'note', 'given_on', 'for_date', 'special_day_id', 'type', 'value', 'category',
+        ]));
 
-        $this->reset('note', 'special_day_id');
+        $this->reset('note', 'special_day_id', 'type', 'value', 'category');
         $this->resetDates();
         $this->sealedToast($gift);
     }
@@ -70,7 +79,7 @@ new class extends Component {
     #[Computed]
     public function arrivals(): Collection
     {
-        return auth()->user()->gifts()->forThisMorning()->with('specialDay')->get();
+        return auth()->user()->gifts()->forThisMorning()->with(['specialDay', 'category'])->get();
     }
 
     /**
@@ -99,7 +108,8 @@ new class extends Component {
     #[Computed]
     public function recent(): Collection
     {
-        return auth()->user()->gifts()->latest('id')->limit(30)->get()->unique('note')->take(3);
+        return auth()->user()->gifts()->latest('id')->with('category')->limit(30)->get()
+            ->unique(fn (Gift $gift) => [$gift->note, $gift->type, $gift->value, $gift->category_id])->take(3);
     }
 
     public function render()
@@ -146,7 +156,7 @@ new class extends Component {
                             ])
                         >
                             <p class="text-lg font-medium break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
-                            <flux:text size="sm">{{ __('From you, :date', ['date' => $gift->given_on->format('j M')]) }}@if ($gift->specialDay) · {{ __('For :name', ['name' => $gift->specialDay->name]) }}@endif</flux:text>
+                            <flux:text size="sm">@if ($gift->detail())<span class="block">{{ $gift->detail() }}</span>@endif{{ __('From you, :date', ['date' => $gift->given_on->format('j M')]) }}@if ($gift->specialDay) · {{ __('For :name', ['name' => $gift->specialDay->name]) }}@endif</flux:text>
                         </div>
                     @else
                         <button
@@ -203,6 +213,30 @@ new class extends Component {
                 </div>
             </div>
 
+            <div x-data="{ open: false }" class="flex flex-col gap-4">
+                <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" aria-controls="gift-details" class="flex cursor-pointer items-center gap-1 self-start text-sm text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-300">
+                    {{ __('Type and category') }}
+                    <flux:icon.chevron-down variant="micro" x-bind:class="open && 'rotate-180'" />
+                </button>
+                <div id="gift-details" x-show="open" x-cloak class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+                    <flux:select wire:model="type" :label="__('Type')">
+                        @foreach (RewardType::cases() as $option)
+                            <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
+                        @endforeach
+                    </flux:select>
+                    <div x-show="['points', 'money'].includes($wire.type)">
+                        <flux:field>
+                            <flux:label>
+                                <span x-text="$wire.type === 'money' ? @js(__('How many rupees')) : @js(__('How many points'))"></span>
+                            </flux:label>
+                            <flux:input type="number" wire:model="value" min="1" max="10000000" step="1" inputmode="numeric" />
+                            <flux:error name="value" />
+                        </flux:field>
+                    </div>
+                    <x-category-input :label="__('Category (optional)')" />
+                </div>
+            </div>
+
             <flux:button type="submit" variant="primary" class="w-full" data-test="give-button">
                 {{ __('Seal the gift') }}
             </flux:button>
@@ -213,7 +247,7 @@ new class extends Component {
                 <flux:text>{{ __('Did it again? One tap gives it to tomorrow.') }}</flux:text>
                 @foreach ($this->recent as $gift)
                     <div wire:key="recent-{{ $gift->id }}" class="flex items-center justify-between gap-3">
-                        <span class="min-w-0 truncate text-sm text-zinc-800 dark:text-zinc-200">{{ $gift->note }}</span>
+                        <span class="min-w-0 truncate text-sm text-zinc-800 dark:text-zinc-200">{{ $gift->note }}@if ($gift->detail()) <span class="text-zinc-500 dark:text-zinc-400">({{ $gift->detail() }})</span>@endif</span>
                         <flux:button size="sm" wire:click="again({{ $gift->id }})" aria-label="{{ __('Again') }}: {{ $gift->note }}" data-test="again-button">
                             {{ __('Again') }}
                         </flux:button>

@@ -97,3 +97,7 @@ select:focus[data-flux-control] {
         transform: scale(0.9) rotate(-1.5deg);
     }
 }
+
+[x-cloak] {
+    display: none !important;
+}

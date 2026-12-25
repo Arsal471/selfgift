@@ -1,0 +1,55 @@
+<?php
+
+namespace App\Actions\Goals;
+
+use App\Actions\FindOrCreateCategory;
+use App\Enums\RewardType;
+use App\Models\Goal;
+use App\Models\User;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class SaveGoal
+{
+    public function __construct(private FindOrCreateCategory $findOrCreateCategory) {}
+
+    /**
+     * @param  array{name?: string|null, type?: string|null, target?: int|string|null, category?: string|null, starts_on?: string|null, ends_on?: string|null}  $input
+     *
+     * @throws ValidationException
+     */
+    public function handle(User $user, array $input, ?int $id = null): Goal
+    {
+        $goal = $id === null ? new Goal : $user->goals()->findOrFail($id);
+        $input['name'] = trim($input['name'] ?? '');
+
+        $data = Validator::make($input, [
+            'name' => ['required', 'string', 'max:60'],
+            'type' => ['required', Rule::enum(RewardType::class)->only(RewardType::countable())],
+            'target' => ['bail', 'required', 'integer', 'between:1,10000000'],
+            'category' => ['nullable', 'string', 'max:40'],
+            'starts_on' => ['bail', 'required', 'date_format:Y-m-d'],
+            'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after:starts_on', 'after_or_equal:today'],
+        ], [
+            'name.required' => __('Give this goal a name.'),
+            'target.required' => __('Write a number.'),
+            'target.integer' => __('Write a whole number.'),
+            'target.between' => __('Write a number from :min to :max.'),
+            'ends_on.after' => __('The last day comes after the first day.'),
+            'ends_on.after_or_equal' => __('This day has already passed.'),
+        ])->validate();
+
+        return DB::transaction(function () use ($user, $goal, $data) {
+            $goal->fill([
+                ...Arr::except($data, 'category'),
+                'category_id' => $this->findOrCreateCategory->handle($user, $data['category'] ?? null)?->id,
+            ]);
+            $user->goals()->save($goal);
+
+            return $goal;
+        });
+    }
+}
