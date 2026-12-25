@@ -21,6 +21,12 @@
                     <flux:sidebar.item icon="flag" :href="route('goals')" :current="request()->routeIs('goals')" wire:navigate>
                         {{ __('Goals') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="chart-bar" :href="route('reports')" :current="request()->routeIs('reports')" wire:navigate>
+                        {{ __('Reports') }}
+                    </flux:sidebar.item>
+                    <flux:sidebar.item icon="clock" :href="route('timeline')" :current="request()->routeIs('timeline')" wire:navigate>
+                        {{ __('Timeline') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 
