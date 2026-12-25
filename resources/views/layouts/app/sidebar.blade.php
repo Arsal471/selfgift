@@ -27,6 +27,9 @@
                     <flux:sidebar.item icon="clock" :href="route('timeline')" :current="request()->routeIs('timeline')" wire:navigate>
                         {{ __('Timeline') }}
                     </flux:sidebar.item>
+                    <flux:sidebar.item icon="user-plus" :href="route('friends')" :current="request()->routeIs('friends')" wire:navigate>
+                        {{ __('For a friend') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

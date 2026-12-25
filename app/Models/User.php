@@ -88,4 +88,12 @@ class User extends Authenticatable
     {
         return $this->hasMany(Goal::class);
     }
+
+    /**
+     * @return HasMany<FriendGift, $this>
+     */
+    public function friendGifts(): HasMany
+    {
+        return $this->hasMany(FriendGift::class);
+    }
 }

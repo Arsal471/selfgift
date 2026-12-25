@@ -157,6 +157,7 @@ new class extends Component {
                         >
                             <p class="text-lg font-medium break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
                             <flux:text size="sm">@if ($gift->detail())<span class="block">{{ $gift->detail() }}</span>@endif{{ __('From you, :date', ['date' => $gift->given_on->format('j M')]) }}@if ($gift->specialDay) · {{ __('For :name', ['name' => $gift->specialDay->name]) }}@endif</flux:text>
+                            <x-share-card :gift="$gift" class="self-start" />
                         </div>
                     @else
                         <button

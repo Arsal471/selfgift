@@ -26,4 +26,15 @@ document.addEventListener('alpine:init', () => {
             window.Alpine.raw(this.chart)?.destroy();
         },
     }));
+
+    window.Alpine.data('shareCard', (card) => ({
+        async share() {
+            const { shareCard } = await import('./share-card.js');
+            await shareCard(window.Alpine.raw(card));
+        },
+    }));
 });
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch(() => {}); // The app works without it.
+}
