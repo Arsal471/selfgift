@@ -36,8 +36,8 @@ new #[Title('My avatar')] class extends Component {
     {
         $change->cartoon(Auth::user(), $this->cartoon);
 
-        $this->dispatch('avatar-changed', url: Auth::user()->avatarUrl());
         Flux::toast(variant: 'success', text: __('Your avatar is saved.'));
+        $this->redirectRoute('dashboard', navigate: true);
     }
 
     #[Computed]

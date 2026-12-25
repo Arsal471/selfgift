@@ -68,7 +68,7 @@ class AvatarTest extends TestCase
         $this->assertNull($this->user->fresh()->cartoon);
 
         $page->set('tab', 'extras')->assertDontSee('Headwear colour')->call('choose', 'hat', 'hijab')->assertSee('Headwear colour')
-            ->call('save')->assertDispatched('avatar-changed');
+            ->call('save')->assertRedirect(route('dashboard'));
 
         $saved = $this->user->fresh()->cartoon;
         $this->assertSame(['curly', 'round', 'hijab', 'hoodie'], [$saved['hair'], $saved['glasses'], $saved['hat'], $saved['top']]);
