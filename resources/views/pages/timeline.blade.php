@@ -2,13 +2,23 @@
 
 use App\Models\Gift;
 use Illuminate\Contracts\Pagination\Paginator;
+use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\On;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 use Livewire\WithPagination;
 
 new class extends Component {
     use WithPagination;
+
+    #[Url(as: 'q', except: '')]
+    public string $search = '';
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
 
     /**
      * @return Paginator<int, Gift>
@@ -18,6 +28,7 @@ new class extends Component {
     {
         return auth()->user()->gifts()
             ->whereDate('for_date', '<=', today())
+            ->when(trim($this->search) !== '', fn (Builder $query) => $query->matching(trim($this->search)))
             ->with(['specialDay', 'category'])
             ->orderByDesc('for_date')->orderByDesc('id')
             ->simplePaginate(40);
@@ -44,12 +55,18 @@ new class extends Component {
         <flux:text class="mt-1">{{ __('What each day received from the days before it.') }}</flux:text>
     </div>
 
-    @if ($this->gifts->isEmpty())
+    @if ($search !== '' || $this->gifts->isNotEmpty())
+        <flux:input type="search" icon="magnifying-glass" wire:model.live.debounce.300ms="search" :placeholder="__('Search your opened gifts')" aria-label="{{ __('Search your opened gifts') }}" maxlength="100" data-test="timeline-search" />
+    @endif
+
+    @if ($this->gifts->isEmpty() && trim($search) !== '')
+        <x-empty-state icon="magnifying-glass" :text="__('Nothing found. Sealed gifts are not searched.')" />
+    @elseif ($this->gifts->isEmpty())
         <x-empty-state icon="clock" :text="__('Your story starts when your first gift opens.')" />
     @endif
 
     <ol class="flex flex-col gap-8 border-s-2 border-zinc-200 ps-6 empty:hidden dark:border-zinc-700" data-test="timeline">
-        @if ($this->waiting && $this->gifts->onFirstPage())
+        @if ($this->waiting && $this->gifts->onFirstPage() && trim($search) === '')
             <li class="relative">
                 <span class="absolute -start-[1.95rem] top-1.5 size-3 rounded-full border-2 border-accent-content bg-white dark:bg-zinc-800"></span>
                 <p class="font-medium text-accent-content">{{ __('Still sealed, for the days ahead: :count', ['count' => $this->waiting]) }}</p>

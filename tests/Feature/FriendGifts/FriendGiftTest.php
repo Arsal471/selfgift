@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\FriendGifts;
 
-use App\Actions\FriendGifts\CreateFriendGift;
+use App\Actions\FriendGifts\SaveFriendGift;
 use App\Models\FriendGift;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -25,7 +25,7 @@ class FriendGiftTest extends TestCase
 
     private function gift(string $opensOn = '2026-12-27'): FriendGift
     {
-        return app(CreateFriendGift::class)->handle($this->user, ['friend_name' => 'Ali', 'note' => 'Secret dua', 'opens_on' => $opensOn]);
+        return app(SaveFriendGift::class)->handle($this->user, ['friend_name' => 'Ali', 'note' => 'Secret dua', 'opens_on' => $opensOn]);
     }
 
     public function test_a_gift_is_made_with_a_private_link(): void
@@ -89,5 +89,31 @@ class FriendGiftTest extends TestCase
         Livewire::actingAs(User::factory()->create())->test('pages::friends')
             ->call('give')->assertHasErrors('note')
             ->set(['friend_name' => 'Friend', 'note' => 'Dua'])->call('give')->assertHasNoErrors();
+    }
+
+    public function test_a_gift_can_be_corrected_until_it_is_opened(): void
+    {
+        $gift = $this->gift('2026-12-25');
+        $token = $gift->token;
+        $this->actingAs($this->user);
+        $this->travelTo('2026-12-26 09:00:00');
+
+        $editor = Livewire::test('pages::friend-gift-editor')->dispatch('edit-friend-gift', id: $gift->id)
+            ->assertSet('note', 'Secret dua')->set('note', 'Better dua')->call('save')->assertHasNoErrors();
+        $this->assertSame(['Better dua', $token], [$gift->fresh()->note, $gift->fresh()->token]);
+
+        $editor->set('opens_on', '2026-12-24')->call('save')->assertHasErrors('opens_on');
+
+        $gift->forceFill(['opened_at' => now()])->save();
+        $editor->set(['opens_on' => '2026-12-25', 'note' => 'Too late'])->call('save')->assertHasErrors('gift');
+        $this->assertSame('Better dua', $gift->fresh()->note);
+    }
+
+    public function test_someone_elses_gift_cannot_be_corrected(): void
+    {
+        $gift = $this->gift();
+
+        Livewire::actingAs(User::factory()->create())->test('pages::friend-gift-editor')
+            ->dispatch('edit-friend-gift', id: $gift->id)->assertNotFound();
     }
 }

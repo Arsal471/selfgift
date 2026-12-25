@@ -14,7 +14,7 @@ Nayi machine par: `selfgift` naam ka MySQL database banayein, phir `composer set
 
 ## Kya kya hai
 
-Aaj (entry, tohfa kholna, dobara, badalna, hatana), Khaas din, Goals, Reports, Timeline, Dost ke liye, share card, PWA install.
+Aaj (entry, tohfa kholna, dobara, badalna, hatana), Khaas din, Goals, Reports, Timeline, Dost ke liye, calendar ki yaad dehani, data download, share card, PWA install.
 
 ## Code kahan hai
 

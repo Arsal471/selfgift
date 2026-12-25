@@ -1,11 +1,12 @@
 <?php
 
-use App\Actions\FriendGifts\CreateFriendGift;
+use App\Actions\FriendGifts\SaveFriendGift;
 use App\Models\FriendGift;
 use App\Support\DateRange;
 use Flux\Flux;
 use Illuminate\Database\Eloquent\Collection;
 use Livewire\Attributes\Computed;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 new class extends Component {
@@ -20,9 +21,9 @@ new class extends Component {
         $this->opens_on = today()->addDay()->toDateString();
     }
 
-    public function give(CreateFriendGift $createFriendGift): void
+    public function give(SaveFriendGift $saveFriendGift): void
     {
-        $createFriendGift->handle(auth()->user(), $this->only(['friend_name', 'note', 'opens_on']));
+        $saveFriendGift->handle(auth()->user(), $this->only(['friend_name', 'note', 'opens_on']));
 
         $this->reset('friend_name', 'note');
         $this->resetValidation();
@@ -43,6 +44,9 @@ new class extends Component {
     {
         return auth()->user()->friendGifts()->latest('id')->get();
     }
+
+    #[On('friend-gift-changed')]
+    public function refreshGifts(): void {}
 
     public function render()
     {
@@ -84,9 +88,12 @@ new class extends Component {
                                 {{ $gift->opened_at ? __('Opened on :date', ['date' => $gift->opened_at->format('j M')]) : __('Not opened yet. Opens on :date.', ['date' => $gift->opens_on->format('j M Y')]) }}
                             </flux:text>
                         </div>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
                             <flux:input size="sm" readonly copyable value="{{ $gift->url() }}" aria-label="{{ __('Link for :name', ['name' => $gift->friend_name]) }}" />
                             <flux:button size="sm" href="https://wa.me/?text={{ rawurlencode(__('I sealed a gift for you: :url', ['url' => $gift->url()])) }}" target="_blank" rel="noopener noreferrer">WhatsApp</flux:button>
+                            @unless ($gift->opened_at)
+                                <flux:button size="sm" variant="ghost" icon="pencil" x-on:click="$dispatch('edit-friend-gift', { id: {{ $gift->id }} })" aria-label="{{ __('Edit') }}: {{ $gift->friend_name }}" />
+                            @endunless
                             <flux:button size="sm" variant="ghost" icon="trash" wire:click="delete({{ $gift->id }})" wire:confirm="{{ __('Remove this gift? Its link stops working.') }}" aria-label="{{ __('Remove') }}: {{ $gift->friend_name }}" />
                         </div>
                     </li>
@@ -94,4 +101,6 @@ new class extends Component {
             </ul>
         </section>
     @endif
+
+    <livewire:pages::friend-gift-editor />
 </div>

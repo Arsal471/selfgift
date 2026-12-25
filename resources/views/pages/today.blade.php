@@ -302,7 +302,10 @@ new class extends GiftForm {
         @endforelse
     </section>
 
-    <flux:link :href="route('friends')" class="self-start text-sm" wire:navigate>{{ __('Seal a gift for a friend too') }}</flux:link>
+    <div class="flex flex-col items-start gap-3 text-sm">
+        <flux:link :href="route('friends')" wire:navigate>{{ __('Seal a gift for a friend too') }}</flux:link>
+        <flux:link :href="route('reminder.edit')" wire:navigate>{{ __('Set a daily reminder') }}</flux:link>
+    </div>
 
     <livewire:pages::gift-editor />
 </div>

@@ -143,4 +143,21 @@ class Gift extends Model
             ->orderBy('for_date')
             ->orderBy('id');
     }
+
+    /**
+     * Opened gifts whose note, category or special day has these words. Sealed ones
+     * never match, because a match would give the note away.
+     *
+     * @param  Builder<Gift>  $query
+     */
+    #[Scope]
+    protected function matching(Builder $query, string $words): void
+    {
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $words).'%';
+
+        $query->whereNotNull('opened_at')->where(fn (Builder $query) => $query
+            ->whereRaw("note like ? escape '!'", [$like])
+            ->orWhereHas('category', fn (Builder $query) => $query->whereRaw("name like ? escape '!'", [$like]))
+            ->orWhereHas('specialDay', fn (Builder $query) => $query->whereRaw("name like ? escape '!'", [$like])));
+    }
 }
