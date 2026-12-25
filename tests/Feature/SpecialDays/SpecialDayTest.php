@@ -116,4 +116,13 @@ class SpecialDayTest extends TestCase
         auth()->logout();
         $this->get('/days')->assertRedirect('/login');
     }
+
+    public function test_today_names_the_special_day_when_it_comes(): void
+    {
+        $this->user->specialDays()->create(['name' => 'Exam', 'date' => today()->addDay()]);
+
+        $this->actingAs($this->user)->get('/today')->assertDontSee('Today is Exam');
+        $this->travel(1)->days();
+        $this->get('/today')->assertSee('Today is Exam');
+    }
 }

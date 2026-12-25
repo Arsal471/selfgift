@@ -272,5 +272,7 @@
     "passwords.throttled": "Thori der baad dobara koshish karein.",
     "passwords.token": "Ye link purana ho chuka hai. Naya mangwayein.",
     "The password reset emails are not set up yet. The link is written to storage/logs/laravel.log on this computer.": "Email bhejne ki setting abhi nahi hui. Link isi computer par storage/logs/laravel.log mein likha jata hai.",
-    "Account menu": "Account ka menu"
+    "Account menu": "Account ka menu",
+    "Today is :name": "Aaj :name hai",
+    "This is an example. Yours opens tomorrow morning.": "Ye misaal hai. Aap ka apna tohfa kal subah khulega."
 }

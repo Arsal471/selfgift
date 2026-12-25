@@ -188,6 +188,11 @@ select:focus[data-flux-control] {
     }
 }
 
+/* Flux makes a message 20rem wide, which is wider than a small phone has room for */
+[data-flux-toast-dialog] {
+    max-width: calc(100vw - 3rem);
+}
+
 [x-cloak] {
     display: none !important;
 }

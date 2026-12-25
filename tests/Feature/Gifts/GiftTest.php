@@ -146,6 +146,12 @@ class GiftTest extends TestCase
         $editor->dispatch('edit-gift', id: $gift->id)->set('given_on', '2026-12-25')->call('save')->assertHasErrors('given_on');
     }
 
+    public function test_an_old_error_leaves_after_the_gift_is_sealed(): void
+    {
+        Livewire::test('pages::today')->call('give')->assertHasErrors('note')
+            ->set('note', 'Read a book')->call('give')->assertHasNoErrors();
+    }
+
     public function test_a_gift_can_be_removed(): void
     {
         $gift = Gift::factory()->for($this->user)->create();

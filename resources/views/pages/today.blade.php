@@ -41,6 +41,7 @@ new class extends GiftForm {
         $gift = $createGift->handle(auth()->user(), $this->giftInput());
 
         $this->reset('note', 'when', 'for_date', 'type', 'value', 'category');
+        $this->resetValidation();
         $this->mount();
         $this->sealedToast($gift);
     }
@@ -80,6 +81,15 @@ new class extends GiftForm {
     {
         return auth()->user()->gifts()->sealed()->with('specialDay')->get()
             ->groupBy(fn (Gift $gift) => $gift->for_date->toDateString().'-'.$gift->special_day_id);
+    }
+
+    /**
+     * @return SupportCollection<int, string>
+     */
+    #[Computed]
+    public function daysToday(): SupportCollection
+    {
+        return auth()->user()->specialDays()->whereDate('date', today())->orderBy('id')->pluck('name');
     }
 
     /**
@@ -140,7 +150,7 @@ new class extends GiftForm {
 }; ?>
 
 <div class="mx-auto flex w-full max-w-xl flex-col gap-10" x-data="freshDay(@js(today()->toDateString()))" x-on:visibilitychange.document="check" x-on:focus.window="check">
-    <p class="-mb-6 text-sm font-medium text-zinc-500 dark:text-zinc-400">{{ __(today()->format('l')) }}, {{ today()->format('j M') }}</p>
+    <p class="-mb-6 text-sm font-medium text-zinc-500 dark:text-zinc-400">{{ __(today()->format('l')) }}, {{ today()->format('j M') }}@if ($this->daysToday->isNotEmpty()) · <span class="text-accent-content" data-test="day-is-here">{{ __('Today is :name', ['name' => $this->daysToday->join(', ')]) }}</span>@endif</p>
 
     @if ($this->arrivals->isNotEmpty())
         <section aria-labelledby="arrivals-heading" class="flex flex-col gap-4" data-test="arrivals">
@@ -262,7 +272,7 @@ new class extends GiftForm {
         @forelse ($this->sealed as $key => $gifts)
             @php($first = $gifts->first())
             <div wire:key="sealed-{{ $key }}" x-data="{ open: false }" class="rounded-2xl border border-zinc-200 dark:border-zinc-700">
-                <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" class="flex w-full cursor-pointer items-center gap-4 rounded-2xl p-4 text-start focus-visible:outline-2 focus-visible:outline-accent" data-test="sealed-group">
+                <button type="button" x-on:click="open = ! open" x-bind:aria-expanded="open" class="flex w-full cursor-pointer items-center gap-3 rounded-2xl p-4 text-start sm:gap-4 focus-visible:outline-2 focus-visible:outline-accent" data-test="sealed-group">
                     <span class="relative flex size-11 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
                         <flux:icon.gift variant="mini" />
                         @if ($gifts->count() > 1)

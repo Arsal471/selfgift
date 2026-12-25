@@ -25,6 +25,7 @@ new class extends Component {
         $createFriendGift->handle(auth()->user(), $this->only(['friend_name', 'note', 'opens_on']));
 
         $this->reset('friend_name', 'note');
+        $this->resetValidation();
         $this->mount();
         Flux::toast(variant: 'success', text: __('Sealed. Now send the link to your friend.'));
     }

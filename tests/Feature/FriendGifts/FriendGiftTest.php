@@ -83,4 +83,11 @@ class FriendGiftTest extends TestCase
         Livewire::test('pages::friends')->call('delete', $gift->id)->assertNotFound();
         $this->assertDatabaseCount('friend_gifts', 1);
     }
+
+    public function test_an_old_error_leaves_after_the_gift_is_sealed(): void
+    {
+        Livewire::actingAs(User::factory()->create())->test('pages::friends')
+            ->call('give')->assertHasErrors('note')
+            ->set(['friend_name' => 'Friend', 'note' => 'Dua'])->call('give')->assertHasNoErrors();
+    }
 }
