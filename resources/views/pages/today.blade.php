@@ -1,0 +1,221 @@
+<?php
+
+use App\Actions\Gifts\CreateGift;
+use App\Actions\Gifts\OpenGift;
+use App\Actions\Gifts\RepeatGift;
+use App\Models\Gift;
+use Flux\Flux;
+use Illuminate\Database\Eloquent\Collection;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+
+new class extends Component {
+    public string $note = '';
+
+    public string $given_on = '';
+
+    public string $for_date = '';
+
+    /** The day the date fields were last defaulted for. */
+    #[Locked]
+    public string $day = '';
+
+    #[Locked]
+    public ?int $justOpened = null;
+
+    public function mount(): void
+    {
+        $this->resetDates();
+    }
+
+    /**
+     * If the page stayed open past midnight, move untouched default dates to the new day.
+     */
+    public function hydrate(): void
+    {
+        $untouched = $this->given_on === $this->day
+            && $this->for_date === Date::parse($this->day)->addDay()->toDateString();
+
+        if ($this->day !== today()->toDateString() && $untouched) {
+            $this->resetDates();
+        }
+    }
+
+    public function give(CreateGift $createGift): void
+    {
+        $gift = $createGift->handle(auth()->user(), $this->only(['note', 'given_on', 'for_date']));
+
+        $this->reset('note');
+        $this->resetDates();
+        $this->sealedToast($gift);
+    }
+
+    public function again(int $giftId, RepeatGift $repeatGift): void
+    {
+        $this->sealedToast($repeatGift->handle(auth()->user(), $giftId));
+    }
+
+    public function open(int $giftId, OpenGift $openGift): void
+    {
+        $this->justOpened = $openGift->handle(auth()->user(), $giftId)->id;
+    }
+
+    /**
+     * @return Collection<int, Gift>
+     */
+    #[Computed]
+    public function arrivals(): Collection
+    {
+        return auth()->user()->gifts()->forThisMorning()->get();
+    }
+
+    /**
+     * @return Collection<int, Gift>
+     */
+    #[Computed]
+    public function sealed(): Collection
+    {
+        return auth()->user()->gifts()->sealed()->get();
+    }
+
+    /**
+     * The last three different deeds, for one-tap repeating.
+     *
+     * @return Collection<int, Gift>
+     */
+    #[Computed]
+    public function recent(): Collection
+    {
+        return auth()->user()->gifts()->latest('id')->limit(30)->get()->unique('note')->take(3);
+    }
+
+    public function render()
+    {
+        return $this->view()->title(__('Today'));
+    }
+
+    private function resetDates(): void
+    {
+        $this->day = today()->toDateString();
+        $this->given_on = $this->day;
+        $this->for_date = today()->addDay()->toDateString();
+    }
+
+    private function sealedToast(Gift $gift): void
+    {
+        Flux::toast(variant: 'success', text: $gift->hasArrived()
+            ? __('Your gift is ready to open.')
+            : __('Sealed. It opens on :date.', ['date' => $gift->for_date->format('j M')]));
+    }
+}; ?>
+
+<div class="mx-auto flex w-full max-w-xl flex-col gap-10">
+    @if ($this->arrivals->isNotEmpty())
+        <section aria-labelledby="arrivals-heading" class="flex flex-col gap-4" data-test="arrivals">
+            <div>
+                <flux:heading size="xl" level="1" id="arrivals-heading">
+                    {{ __('A gift from your past self') }}
+                </flux:heading>
+                @if ($this->arrivals->contains(fn ($gift) => ! $gift->isOpened()))
+                    <flux:text class="mt-1">{{ __('Tap to open it.') }}</flux:text>
+                @endif
+            </div>
+
+            <div class="grid gap-3 sm:grid-cols-2">
+                @foreach ($this->arrivals as $gift)
+                    @if ($gift->isOpened())
+                        <div
+                            wire:key="opened-{{ $gift->id }}"
+                            role="status"
+                            @class([
+                                'flex min-h-36 flex-col justify-between gap-4 rounded-xl border border-accent/30 bg-accent/5 p-5',
+                                'gift-reveal' => $justOpened === $gift->id,
+                            ])
+                        >
+                            <p class="text-lg font-medium break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
+                            <flux:text size="sm">{{ __('From you, :date', ['date' => $gift->given_on->format('j M')]) }}</flux:text>
+                        </div>
+                    @else
+                        <button
+                            type="button"
+                            wire:key="wrapped-{{ $gift->id }}"
+                            wire:click="open({{ $gift->id }})"
+                            wire:loading.attr="disabled"
+                            wire:target="open({{ $gift->id }})"
+                            class="gift-wrapped relative flex min-h-36 cursor-pointer items-end overflow-hidden rounded-xl bg-accent p-5 pe-20 text-start text-accent-foreground transition hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                            data-test="open-gift"
+                        >
+                            <span class="font-medium">
+                                {{ __('Open the gift from :date', ['date' => $gift->given_on->format('j M')]) }}
+                            </span>
+                        </button>
+                    @endif
+                @endforeach
+            </div>
+            <flux:error name="gift" />
+        </section>
+    @endif
+
+    <section aria-labelledby="give-heading" class="flex flex-col gap-5">
+        <flux:heading size="xl" :level="$this->arrivals->isEmpty() ? 1 : 2" id="give-heading">
+            {{ __('What good did you do today?') }}
+        </flux:heading>
+
+        <form wire:submit="give" class="flex flex-col gap-4">
+            <flux:input
+                wire:model="note"
+                :label="__('One line')"
+                :placeholder="__('Walked for 30 minutes')"
+                :maxlength="Gift::NOTE_MAX"
+                autocomplete="off"
+                required
+            />
+
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <flux:input type="date" wire:model="given_on" :label="__('Done on')" max="{{ today()->toDateString() }}" required />
+                <flux:input type="date" wire:model="for_date" :label="__('Opens on')" min="{{ today()->toDateString() }}" required />
+            </div>
+
+            <flux:button type="submit" variant="primary" class="w-full" data-test="give-button">
+                {{ __('Seal the gift') }}
+            </flux:button>
+        </form>
+
+        @if ($this->recent->isNotEmpty())
+            <div class="flex flex-col gap-2" data-test="recent">
+                <flux:text>{{ __('Did it again? One tap gives it to tomorrow.') }}</flux:text>
+                @foreach ($this->recent as $gift)
+                    <div wire:key="recent-{{ $gift->id }}" class="flex items-center justify-between gap-3">
+                        <span class="min-w-0 truncate text-sm text-zinc-800 dark:text-zinc-200">{{ $gift->note }}</span>
+                        <flux:button size="sm" wire:click="again({{ $gift->id }})" aria-label="{{ __('Again') }}: {{ $gift->note }}" data-test="again-button">
+                            {{ __('Again') }}
+                        </flux:button>
+                    </div>
+                @endforeach
+            </div>
+        @endif
+    </section>
+
+    <section aria-labelledby="sealed-heading" class="flex flex-col gap-3" data-test="sealed">
+        <flux:heading size="lg" level="2" id="sealed-heading">{{ __('Sealed gifts') }}</flux:heading>
+
+        @if ($this->sealed->isEmpty())
+            <flux:text>{{ __('Nothing sealed yet. Your next gift will wait here.') }}</flux:text>
+        @else
+            <ul class="divide-y divide-zinc-200 dark:divide-zinc-700">
+                @foreach ($this->sealed as $gift)
+                    <li wire:key="sealed-{{ $gift->id }}" class="flex items-center justify-between gap-4 py-3">
+                        <div>
+                            <p class="font-medium text-zinc-900 dark:text-white">{{ __('For :date', ['date' => $gift->for_date->format('j M Y')]) }}</p>
+                            <flux:text size="sm">{{ __('Given on :date', ['date' => $gift->given_on->format('j M')]) }}</flux:text>
+                        </div>
+                        <span class="shrink-0 text-sm font-medium text-accent-content">
+                            {{ $gift->daysLeft() === 1 ? __('Opens tomorrow') : __(':days days left', ['days' => $gift->daysLeft()]) }}
+                        </span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+</div>
