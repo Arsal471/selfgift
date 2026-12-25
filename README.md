@@ -1,46 +1,45 @@
 # Selfgift
 
-Aaj ka acha kaam, kal ke aap ka tohfa. Har entry ek band tohfa hai jo `for_date` par khulta hai.
+The good you do today is a gift your future self gets to open. Every entry is a sealed gift that opens on its `for_date`.
 
-## Chalana
+## Running it
 
-1. Laragon mein **Start All** dabayein (MySQL ke liye).
-2. Is folder mein: `php artisan serve`
-3. Browser mein: http://localhost:8000
+1. Press **Start All** in Laragon (for MySQL).
+2. In this folder: `php artisan serve`
+3. In the browser: http://localhost:8000
 
-CSS ya Blade classes badlein to `npm run build` chalayein (ya kaam ke dauran `npm run dev`).
+After changing CSS or Blade classes, run `npm run build` (or `npm run dev` while working).
 
-Nayi machine par: `selfgift` naam ka MySQL database banayein, phir `composer setup`.
+On a new machine: create a MySQL database named `selfgift`, then run `composer setup`.
 
-## Kya kya hai
+## What it does
 
-Aaj (entry, tohfa kholna, dobara, badalna, hatana), Khaas din, Goals, Reports, Timeline, Dost ke liye, calendar ki yaad dehani, data download, share card, PWA install.
+Today (write, open, repeat, edit and remove gifts), Special days, Goals, Reports, Timeline, For a friend, daily calendar reminder, data download, share card, PWA install.
 
-## Code kahan hai
+## Where the code is
 
-- `app/Actions/`: likhne ke tamam qawaid (tohfe, khaas din, goals, dost ke tohfe). API bhi inhein istemal kar sakti hai
-- `app/Livewire/GiftForm.php`: tohfe ke khane, jo naya banane aur badalne wale dono form istemal karte hain
-- `app/Support/GoalPace.php`: pace ke teen formule. `app/Support/GiftReport.php`: reports
+- `app/Actions/`: every rule for writing data (gifts, special days, goals, gifts for friends). An API can use them too
+- `app/Livewire/GiftForm.php`: the gift fields shared by the new gift and edit gift forms
+- `app/Support/GoalPace.php`: the three pace formulas. `app/Support/GiftReport.php`: reports
 - `resources/views/pages/`: Livewire screens
-- `resources/js/`: report chart aur share card. `public/sw.js`: offline safha
-- `lang/ur_Latn.json`: Roman Urdu. English ke liye `.env` mein `APP_LOCALE=en`
+- `resources/js/`: report chart and share card. `public/sw.js`: offline page
 
-"Aaj" `APP_TIMEZONE` (Asia/Karachi) se tay hota hai.
+"Today" follows `APP_TIMEZONE` (Asia/Karachi).
 
-## Faisle
+## Decisions
 
-- Band tohfon ki list mein note chhupa rehta hai, taake kholne ka maza rahe. "Dobara" ki list mein bhi sirf khule hue tohfe aate hain.
-- Tohfa badla ya hataya ja sakta hai. Jo tohfa aa chuka ho us ka din nahi badalta.
-- Login 30 din yaad rehta hai (`SESSION_LIFETIME`), kyun ke app rozana kholi jati hai.
-- Streak ya miss kiye hue din kahin nahi dikhaye jate. Na khula tohfa intezar karta rehta hai.
-- Goal mein type zaroori hai, taake rupay aur points kabhi jama na hon. Treat kisi goal mein nahi ginta.
-- Khaas din ki tareekh badle to us ke tohfe bhi sath jate hain. Din hatane se tohfe nahi mitte.
-- Dost ka note us waqt tak page mein nahi aata jab tak wo khole nahi. Link se kholne ke liye account nahi chahiye.
-- Service worker sirf build files rakhta hai, zaati safhe kabhi nahi.
+- The list of sealed gifts hides their notes, so opening them stays a surprise. The "Again" list shows only opened gifts.
+- A gift can be edited or removed. Once its day has come, that day cannot change.
+- Login is remembered for 30 days (`SESSION_LIFETIME`), because the app is opened daily.
+- Streaks and missed days are never shown. An unopened gift keeps waiting.
+- A goal must have a type, so rupees and points are never added together. A treat counts towards no goal.
+- When the date of a special day changes, its gifts move with it. Removing the day does not delete its gifts.
+- A friend's note is not in the page until they open it. No account is needed to open it by link.
+- The service worker keeps only build files, never personal pages.
 
-## Launch se pehle
+## Before launch
 
-Hosting aur HTTPS (phone par install aur dost ke link ke liye zaroori), domain, email bhejne ki setting (password reset), `APP_DEBUG=false`.
+Hosting and HTTPS (needed for installing on a phone and for friend links), a domain, email settings (password reset), `APP_DEBUG=false`.
 
 ## Checks
 

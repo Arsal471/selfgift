@@ -1,8 +1,8 @@
 {
     "name": "Selfgift",
     "short_name": "Selfgift",
-    "description": "Aaj ka acha kaam, kal ke aap ka tohfa.",
-    "lang": "ur-Latn",
+    "description": "The good you do today is a gift your future self gets to open.",
+    "lang": "en",
     "dir": "ltr",
     "id": "/today",
     "start_url": "/today",

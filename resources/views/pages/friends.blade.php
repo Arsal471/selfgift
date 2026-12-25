@@ -70,7 +70,7 @@ new class extends Component {
                 <flux:input wire:model="friend_name" :label="__('Friend\'s name')" maxlength="60" autocomplete="off" />
                 <flux:input type="date" wire:model="opens_on" :label="__('Opens on')" min="{{ today()->toDateString() }}" max="{{ DateRange::LAST }}" />
             </div>
-            <flux:textarea wire:model="note" :label="__('Your note')" :placeholder="__('I made dua for your exam today.')" rows="3" maxlength="{{ FriendGift::NOTE_MAX }}" />
+            <flux:textarea wire:model="note" :label="__('Your note')" :placeholder="__('I prayed for your exam today.')" rows="3" maxlength="{{ FriendGift::NOTE_MAX }}" />
             <flux:button type="submit" variant="primary" icon="gift">{{ __('Seal and make a link') }}</flux:button>
         </form>
     </section>
