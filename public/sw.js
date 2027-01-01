@@ -1,6 +1,6 @@
 // Pages are private and always come from the network. Only the hashed build
 // files and the offline page are kept on the device.
-const CACHE = 'selfgift-v2';
+const CACHE = 'selfgift-v3';
 const OFFLINE = '/offline.html';
 
 self.addEventListener('install', (event) => {

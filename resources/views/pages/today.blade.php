@@ -179,7 +179,8 @@ new class extends GiftForm {
                                 <x-confetti />
                             @endif
                             <div class="flex items-start justify-between gap-2">
-                                <p class="min-w-0 text-xl font-semibold break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
+                                <x-type-icon :type="$gift->type" class="mt-0.5" />
+                                <p class="min-w-0 flex-1 text-xl font-semibold break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
                                 <x-gift-menu :gift="$gift" :label="$gift->note" />
                             </div>
                             <div class="flex flex-col gap-3">
@@ -244,7 +245,8 @@ new class extends GiftForm {
                 <flux:text>{{ __('Did it again? One tap gives it to tomorrow.') }}</flux:text>
                 @foreach ($this->recent as $gift)
                     <div wire:key="recent-{{ $gift->id }}" class="flex min-h-10 items-center justify-between gap-3">
-                        <div class="min-w-0">
+                        <x-type-icon :type="$gift->type" />
+                        <div class="min-w-0 flex-1">
                             <p class="truncate text-zinc-800 dark:text-zinc-200">{{ $gift->note }}</p>
                             @if ($gift->detail() || $this->wasGivenToday($gift))
                                 <p class="truncate text-sm text-zinc-500 dark:text-zinc-400">{{ implode(' · ', array_filter([$gift->detail(), $this->wasGivenToday($gift) ? __('Given today') : null])) }}</p>
@@ -263,11 +265,14 @@ new class extends GiftForm {
                 <flux:heading size="lg" level="2" id="goals-heading">{{ __('Your goals') }}</flux:heading>
                 <flux:link :href="route('goals')" class="text-sm" wire:navigate>{{ __('See all') }}</flux:link>
             </div>
+            {{-- Say what the mark means once, at the first goal that has it. --}}
+            @php($explained = false)
             @foreach ($this->goals as $goal)
                 @php($pace = $goal->pace())
                 <div wire:key="goal-{{ $goal->id }}" class="flex flex-col gap-2">
                     <p class="font-medium break-words text-zinc-900 dark:text-white">{{ $goal->name }}</p>
-                    <x-goal-bar :goal="$goal" :pace="$pace" />
+                    <x-goal-bar :goal="$goal" :pace="$pace" :legend="! $explained" />
+                    @php($explained = $explained || $pace->hasMark())
                     <flux:text size="sm">{{ $goal->message($pace) }}</flux:text>
                 </div>
             @endforeach

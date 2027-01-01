@@ -13,9 +13,13 @@ new class extends Component {
     #[Url]
     public string $period = 'week';
 
-    /** A countable type, or "goal-{id}". */
+    /** A type, or "goal-{id}". */
     #[Url]
     public string $show = '';
+
+    /** How many screens of bars back in time. */
+    #[Url(except: 0)]
+    public int $back = 0;
 
     public function mount(): void
     {
@@ -23,6 +27,26 @@ new class extends Component {
             $current = $this->goals->first(fn (Goal $g) => $g->starts_on <= today() && $g->ends_on >= today());
             $this->show = $current ? "goal-{$current->id}" : RewardType::Action->value;
         }
+    }
+
+    public function updatedPeriod(): void
+    {
+        $this->back = 0;
+    }
+
+    public function updatedShow(): void
+    {
+        $this->back = 0;
+    }
+
+    public function older(): void
+    {
+        $this->back++;
+    }
+
+    public function newer(): void
+    {
+        $this->back = max(0, $this->back - 1);
     }
 
     /**
@@ -43,8 +67,9 @@ new class extends Component {
         return new GiftReport(
             auth()->user(),
             ReportPeriod::tryFrom($this->period) ?? ReportPeriod::Week,
-            $goal->type ?? (in_array($type, RewardType::countable(), true) ? $type : RewardType::Action),
+            $goal->type ?? $type ?? RewardType::Action,
             $goal,
+            max(0, min(200, $this->back)),
         );
     }
 
@@ -54,7 +79,7 @@ new class extends Component {
     #[Computed]
     public function balance(): array
     {
-        $gifts = fn () => auth()->user()->gifts()->whereDate('given_on', '>=', $this->report->from);
+        $gifts = fn () => auth()->user()->gifts()->whereDate('given_on', '>=', $this->report->from)->whereDate('given_on', '<=', $this->report->to);
 
         return [
             'given' => $gifts()->where('type', '!=', RewardType::Treat)->count(),
@@ -71,7 +96,9 @@ new class extends Component {
 @php
     $report = $this->report;
     $now = $report->current();
-    $chart = ['bars' => $report->bars, 'givenLabel' => __('Given'), 'targetLabel' => __('Target')];
+    $treats = $report->type === RewardType::Treat;
+    $given = $treats ? __('Taken') : __('Given');
+    $chart = ['bars' => $report->bars, 'givenLabel' => $given, 'targetLabel' => __('Target')];
 @endphp
 
 <div class="mx-auto flex w-full max-w-2xl flex-col gap-10">
@@ -85,7 +112,7 @@ new class extends Component {
                 @endforeach
             </flux:select>
             <flux:select wire:model.live="show" :label="__('What to show')">
-                @foreach (RewardType::countable() as $option)
+                @foreach (RewardType::cases() as $option)
                     <flux:select.option :value="$option->value">{{ $option->label() }}</flux:select.option>
                 @endforeach
                 @foreach ($this->goals as $goal)
@@ -97,11 +124,19 @@ new class extends Component {
 
     <section class="flex flex-col gap-4" data-test="report">
         <p class="text-lg text-zinc-900 dark:text-white">
-            {{ __(':period you gave your future self :amount.', ['period' => $report->period->thisOne(), 'amount' => $report->type->format($now['value'])]) }}
-            @if ($now['target'] !== null)
+            @php($amount = $report->type->format($back > 0 ? $report->total : $now['value']))
+            @php($when = $back > 0 ? __('From :from to :to', ['from' => $report->from->format('j M Y'), 'to' => $report->to->format('j M Y')]) : $report->period->thisOne())
+            {{ $treats ? __(':period you took :amount for yourself.', ['period' => $when, 'amount' => $amount]) : __(':period you gave your future self :amount.', ['period' => $when, 'amount' => $amount]) }}
+            @if ($back === 0 && $now['target'] !== null)
                 {{ __('An even pace is :amount.', ['amount' => $report->type->format($now['target'])]) }}
             @endif
         </p>
+
+        <div class="flex items-center justify-between gap-2" role="group" aria-label="{{ __('Move in time') }}">
+            <flux:button size="sm" icon="chevron-left" wire:click="older" :disabled="! $report->hasOlder(auth()->user())" data-test="older">{{ __('Older') }}</flux:button>
+            <span class="text-center text-sm text-zinc-600 dark:text-zinc-300">{{ $report->from->format('j M Y') }} – {{ $report->to->format('j M Y') }}</span>
+            <flux:button size="sm" icon:trailing="chevron-right" wire:click="newer" :disabled="$back === 0" data-test="newer">{{ __('Newer') }}</flux:button>
+        </div>
 
         @if ($report->total > 0)
             @if ($report->goal)
@@ -121,7 +156,7 @@ new class extends Component {
                     <thead>
                         <tr class="border-b border-zinc-200 dark:border-zinc-700">
                             <th class="py-2 text-start font-medium">{{ __('Starting') }}</th>
-                            <th class="py-2 text-end font-medium">{{ __('Given') }}</th>
+                            <th class="py-2 text-end font-medium">{{ $given }}</th>
                             @if ($report->goal)<th class="py-2 text-end font-medium">{{ __('Target') }}</th>@endif
                         </tr>
                     </thead>
@@ -163,7 +198,7 @@ new class extends Component {
     <section class="flex flex-col gap-1" data-test="balance">
         <flux:heading size="lg" level="2">{{ __('Given and taken') }}</flux:heading>
         <flux:text>
-            {{ __('Since :date you gave :given gifts and took :treats treats for yourself.', ['date' => $report->from->format('j M Y'), 'given' => $this->balance['given'], 'treats' => $this->balance['treats']]) }}
+            {{ __('From :date to :end you gave :given gifts and took :treats treats for yourself.', ['date' => $report->from->format('j M Y'), 'end' => $report->to->format('j M Y'), 'given' => $this->balance['given'], 'treats' => $this->balance['treats']]) }}
         </flux:text>
     </section>
 </div>

@@ -87,7 +87,8 @@ new class extends Component {
                         <li wire:key="gift-{{ $gift->id }}">
                             @if ($gift->isOpened())
                                 <div class="flex items-start justify-between gap-2 rounded-xl border border-zinc-200 p-4 dark:border-zinc-700">
-                                    <div class="min-w-0">
+                                    <x-type-icon :type="$gift->type" />
+                                    <div class="min-w-0 flex-1">
                                         <p class="font-medium break-words text-zinc-900 dark:text-white">{{ $gift->note }}</p>
                                         <flux:text size="sm" class="mt-1">
                                             {{ __('From the you of :date', ['date' => $gift->given_on->format('j M')]) }}@if ($gift->detail()) · {{ $gift->detail() }}@endif

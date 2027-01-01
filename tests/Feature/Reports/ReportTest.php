@@ -77,6 +77,39 @@ class ReportTest extends TestCase
             ->assertSee('you gave 2 gifts and took 1 treats');
     }
 
+    public function test_treats_are_counted(): void
+    {
+        $this->points('2026-12-24', 0, ['type' => 'treat']);
+        $this->points('2026-12-22', 0, ['type' => 'treat']);
+
+        Livewire::test('pages::reports')->set('show', 'treat')->assertSee('This week you took 2 treats for yourself.');
+    }
+
+    public function test_older_weeks_are_one_tap_away(): void
+    {
+        $this->points('2026-10-01', 12);
+        $this->points('2026-12-24', 30);
+
+        Livewire::test('pages::reports')->set('show', 'points')->assertSee('This week you gave your future self 30 points.')
+            ->call('older')->assertSee('From 7 Sep 2026 to 1 Nov 2026 you gave your future self 12 points.')
+            ->call('newer')->assertSee('This week')
+            ->call('older')->set('period', 'month')->assertSet('back', 0);
+
+        foreach (['-4', '99999', 'x'] as $back) {
+            $this->get("/reports?show=points&back=$back")->assertOk();
+        }
+    }
+
+    public function test_today_explains_the_pace_mark_once_even_after_a_finished_goal(): void
+    {
+        foreach ([1, 1000, 2000] as $target) {
+            Goal::factory()->for($this->user)->create(['type' => 'points', 'target' => $target, 'starts_on' => '2026-12-16', 'ends_on' => '2026-12-30']);
+        }
+        $this->points('2026-12-20', 5);
+
+        $this->assertSame(1, substr_count($this->get('/today')->assertOk()->getContent(), 'where an even pace would be today'));
+    }
+
     public function test_odd_filters_fall_back_and_never_show_another_users_goal(): void
     {
         $theirs = Goal::factory()->create(['name' => 'Their goal']);
