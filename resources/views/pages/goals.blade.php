@@ -173,7 +173,7 @@ new class extends Component {
                 <flux:input type="number" wire:model="target" :label="__('How much in all')" min="1" max="10000000" step="1" inputmode="numeric" />
                 <x-category-input id="goal-categories" :label="__('Only this category (optional)')" />
                 <flux:input type="date" wire:model="starts_on" :label="__('First day')" min="{{ DateRange::FIRST }}" max="{{ DateRange::LAST }}" />
-                <flux:input type="date" wire:model="ends_on" :label="__('Last day')" min="{{ today()->toDateString() }}" max="{{ DateRange::LAST }}" />
+                <flux:input type="date" wire:model="ends_on" :label="__('Last day')" min="{{ $editing && $ends_on !== '' ? min($ends_on, today()->toDateString()) : today()->toDateString() }}" max="{{ DateRange::LAST }}" />
             </div>
 
             <div class="flex justify-end gap-2">

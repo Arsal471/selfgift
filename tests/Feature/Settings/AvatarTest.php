@@ -72,7 +72,7 @@ class AvatarTest extends TestCase
 
         $saved = $this->user->fresh()->cartoon;
         $this->assertSame(['curly', 'round', 'hijab', 'hoodie'], [$saved['hair'], $saved['glasses'], $saved['hat'], $saved['top']]);
-        $this->assertSame(array_keys(Cartoon::OPTIONS), array_keys($saved));
+        $this->assertEqualsCanonicalizing(array_keys(Cartoon::OPTIONS), array_keys($saved)); // MySQL sorts the keys of JSON.
 
         $page->call('surprise')->call('save');
         $this->assertNotSame($saved, $this->user->fresh()->cartoon);

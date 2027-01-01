@@ -17,6 +17,6 @@ class FindOrCreateCategory
         }
 
         return $user->categories()->get()->first(fn (Category $c) => Str::lower($c->name) === Str::lower($name))
-            ?? $user->categories()->create(['name' => $name]);
+            ?? $user->categories()->createOrFirst(['name' => $name]);
     }
 }

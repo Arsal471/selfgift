@@ -5,7 +5,7 @@
         <!-- Session Status -->
         <x-auth-session-status class="text-center" :status="session('status')" />
 
-        @if (config('mail.default') === 'log')
+        @if (app()->isLocal() && config('mail.default') === 'log')
             <flux:callout icon="information-circle" :text="__('The password reset emails are not set up yet. The link is written to storage/logs/laravel.log on this computer.')" />
         @endif
 

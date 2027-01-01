@@ -3,7 +3,9 @@
 namespace Tests\Feature\Settings;
 
 use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -27,6 +29,7 @@ class ProfileUpdateTest extends TestCase
         $response = Livewire::test('pages::settings.profile')
             ->set('name', 'Test User')
             ->set('email', 'test@example.com')
+            ->set('current_password', 'password')
             ->call('updateProfileInformation');
 
         $response->assertHasNoErrors();
@@ -47,6 +50,7 @@ class ProfileUpdateTest extends TestCase
         Livewire::test('pages::settings.profile')
             ->set('name', 'Test User')
             ->set('email', 'Test@Example.com')
+            ->set('current_password', 'password')
             ->call('updateProfileInformation')
             ->assertHasNoErrors();
 
@@ -122,5 +126,32 @@ class ProfileUpdateTest extends TestCase
         $response->assertHasErrors(['password']);
 
         $this->assertNotNull($user->fresh());
+    }
+
+    public function test_a_new_email_needs_the_password_and_gets_a_link(): void
+    {
+        Notification::fake();
+        $this->actingAs($user = User::factory()->create());
+
+        $page = Livewire::test('pages::settings.profile')->set('email', 'new@example.com')
+            ->call('updateProfileInformation')->assertHasErrors('current_password')
+            ->set('current_password', 'wrong')->call('updateProfileInformation')->assertHasErrors('current_password');
+        $this->assertNotSame('new@example.com', $user->refresh()->email);
+
+        $page->set('current_password', 'password')->call('updateProfileInformation')
+            ->assertHasNoErrors()->assertRedirect(route('verification.notice'));
+        Notification::assertSentTo($user->refresh(), VerifyEmail::class);
+        $this->get('/today')->assertRedirect(route('verification.notice'));
+        $this->get('/settings/profile')->assertOk();
+    }
+
+    public function test_the_time_zone_can_be_changed(): void
+    {
+        $this->actingAs($user = User::factory()->create());
+
+        Livewire::test('pages::settings.profile')->set('timezone', 'Mars/Base')->call('updateProfileInformation')->assertHasErrors('timezone')
+            ->set('timezone', 'Europe/London')->call('updateProfileInformation')->assertHasNoErrors();
+
+        $this->assertSame('Europe/London', $user->refresh()->timezone);
     }
 }

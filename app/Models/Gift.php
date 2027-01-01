@@ -157,7 +157,7 @@ class Gift extends Model
 
         $query->whereNotNull('opened_at')->where(fn (Builder $query) => $query
             ->whereRaw("note like ? escape '!'", [$like])
-            ->orWhereHas('category', fn (Builder $query) => $query->whereRaw("name like ? escape '!'", [$like]))
+            ->orWhereHas('category', fn (Builder $query) => $query->whereRaw("lower(name) like ? escape '!'", [mb_strtolower($like)]))
             ->orWhereHas('specialDay', fn (Builder $query) => $query->whereRaw("name like ? escape '!'", [$like])));
     }
 }

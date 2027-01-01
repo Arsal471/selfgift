@@ -27,13 +27,16 @@ class SaveGoal
         $goal = $id === null ? new Goal : $user->goals()->findOrFail($id);
         $input['name'] = trim($input['name'] ?? '');
 
+        // A goal that has ended can still be renamed, but a new last day cannot be in the past.
+        $sameEnd = $goal->exists && $goal->ends_on->toDateString() === ($input['ends_on'] ?? null);
+
         $data = Validator::make($input, [
             'name' => ['required', 'string', 'max:60'],
             'type' => ['required', Rule::enum(RewardType::class)->only(RewardType::countable())],
             'target' => ['bail', 'required', 'integer', 'between:1,10000000'],
             'category' => ['nullable', 'string', 'max:40'],
             'starts_on' => ['bail', 'required', 'date_format:Y-m-d', 'after_or_equal:'.DateRange::FIRST],
-            'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after:starts_on', 'after_or_equal:today', 'before_or_equal:'.DateRange::LAST],
+            'ends_on' => ['bail', 'required', 'date_format:Y-m-d', 'after:starts_on', ...($sameEnd ? [] : ['after_or_equal:today']), 'before_or_equal:'.DateRange::LAST],
         ], [
             'name.required' => __('Give this goal a name.'),
             'target.required' => __('Write a number.'),

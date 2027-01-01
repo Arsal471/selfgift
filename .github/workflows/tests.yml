@@ -13,6 +13,17 @@ jobs:
   ci:
     runs-on: ubuntu-latest
 
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: selfgift
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping" --health-interval=5s --health-timeout=5s --health-retries=20
+
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -36,3 +47,9 @@ jobs:
 
       - name: Run CI Checks
         run: composer ci:check
+
+      # The live app runs on MySQL, which compares text differently from SQLite.
+      - name: Run tests on MySQL
+        run: |
+          mysql -h 127.0.0.1 -u root -e "create database selfgift_test"
+          php artisan test -c phpunit.mysql.xml

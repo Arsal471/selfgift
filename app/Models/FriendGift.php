@@ -42,12 +42,20 @@ class FriendGift extends Model
 
     public function hasArrived(): bool
     {
-        return $this->opens_on->lessThanOrEqualTo(today());
+        return $this->opens_on->toDateString() <= $this->today()->toDateString();
     }
 
     public function daysLeft(): int
     {
-        return max(0, (int) today()->diffInDays($this->opens_on));
+        return max(0, (int) $this->today()->diffInDays($this->opens_on->shiftTimezone($this->user->zone())));
+    }
+
+    /**
+     * The day it is for the person who made the gift. A friend may be in another time zone.
+     */
+    private function today(): CarbonImmutable
+    {
+        return CarbonImmutable::now($this->user->zone())->startOfDay();
     }
 
     public function url(): string
