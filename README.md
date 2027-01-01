@@ -8,6 +8,8 @@ The good you do today is a gift your future self gets to open. Every entry is a 
 2. In this folder: `composer start` (about ten times faster than `php artisan serve`, because PHP keeps the compiled code)
 3. In the browser: http://localhost:8000
 
+After `git pull`: `composer install`, `php artisan migrate`, `php artisan view:clear` and `npm run build`.
+
 After changing CSS or Blade classes, run `npm run build` (or `npm run dev` while working).
 
 On a new machine: create a MySQL database named `selfgift`, then run `composer setup`.
@@ -25,7 +27,7 @@ Today (write, open, repeat, edit and remove gifts), Special days, Goals, Reports
 - `resources/views/pages/`: Livewire screens
 - `resources/js/`: report chart and share card. `public/sw.js`: offline page
 
-"Today" follows `APP_TIMEZONE` (Asia/Karachi).
+"Today" follows each person's own time zone (`users.timezone`, set at sign-up, changed in Profile). Guests and people without one use `APP_TIMEZONE`.
 
 ## Decisions
 
@@ -37,11 +39,15 @@ Today (write, open, repeat, edit and remove gifts), Special days, Goals, Reports
 - When the date of a special day changes, its gifts move with it. Removing the day does not delete its gifts.
 - A friend's note is not in the page until they open it. No account is needed to open it by link.
 - The service worker keeps only build files, never personal pages.
+- Laravel 13.50.0 is skipped in `composer.json`: with Blaze 1.0.21 the first visit to a page fails after a deploy.
 
 ## Before launch
 
-Hosting and HTTPS (needed for installing on a phone and for friend links), a domain, email settings (password reset), `APP_DEBUG=false`.
+Set `APP_ENV=production`, `APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, and `TRUSTED_PROXIES` if a proxy handles HTTPS. Never run `db:seed` there.
+
+Hosting and HTTPS (needed for installing on a phone and for friend links), a domain, email settings (sign-up and password reset send links).
+
 
 ## Checks
 
-`php artisan test`, `vendor/bin/phpstan analyse`, `vendor/bin/pint --test`
+`php artisan test`, the same on MySQL with `php artisan test -c phpunit.mysql.xml` (needs a `selfgift_test` database), `vendor/bin/phpstan analyse`, `vendor/bin/pint --test`

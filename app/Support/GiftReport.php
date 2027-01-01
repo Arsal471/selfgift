@@ -26,21 +26,29 @@ readonly class GiftReport
 
     public CarbonImmutable $from;
 
+    /** The last day of the last bar. */
+    public CarbonImmutable $to;
+
     public function __construct(
         User $user,
         public ReportPeriod $period,
         public RewardType $type,
         public ?Goal $goal = null,
+        int $back = 0,
     ) {
-        $now = $period->start(today()->toImmutable());
+        // Each step back shows the bars just before the ones on screen.
+        $now = $period->shift($period->start(today()->toImmutable()), -$back * $period->count());
         $this->from = $period->shift($now, 1 - $period->count());
         $until = $period->shift($now, 1);
+        $this->to = $until->subDay();
 
         $gifts = $this->gifts($user)
             ->whereDate('given_on', '>=', $this->from)
             ->whereDate('given_on', '<', $until)
             ->with('category')
-            ->get(['id', 'value', 'given_on', 'category_id']);
+            ->get(['id', 'type', 'value', 'given_on', 'category_id'])
+            // A treat is worth nothing, so treats are counted instead.
+            ->each(fn (Gift $gift) => $gift->value = $gift->type === RewardType::Treat ? 1 : $gift->value);
 
         $bars = [];
 
@@ -73,6 +81,11 @@ readonly class GiftReport
     public function current(): array
     {
         return $this->bars[count($this->bars) - 1];
+    }
+
+    public function hasOlder(User $user): bool
+    {
+        return $this->gifts($user)->whereDate('given_on', '<', $this->from)->exists();
     }
 
     /**

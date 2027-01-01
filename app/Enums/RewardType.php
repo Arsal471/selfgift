@@ -29,6 +29,29 @@ enum RewardType: string
         };
     }
 
+    public function icon(): string
+    {
+        return match ($this) {
+            self::Action => 'check-circle',
+            self::Points => 'star',
+            self::Money => 'banknotes',
+            self::Treat => 'cake',
+        };
+    }
+
+    /**
+     * One line that says what this type is for.
+     */
+    public function hint(): string
+    {
+        return match ($this) {
+            self::Action => __('Something good you did.'),
+            self::Points => __('Work you want to count, such as 10 points for an hour of study.'),
+            self::Money => __('Money you saved for later.'),
+            self::Treat => __('Something nice you take for yourself. It counts towards no goal.'),
+        };
+    }
+
     public function needsValue(): bool
     {
         return $this === self::Points || $this === self::Money;

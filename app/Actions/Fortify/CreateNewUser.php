@@ -28,6 +28,8 @@ class CreateNewUser implements CreatesNewUsers
             'name' => $input['name'],
             'email' => $input['email'],
             'password' => $input['password'],
+            // The browser fills this in. An unknown one must not stop the sign-up.
+            'timezone' => in_array($input['timezone'] ?? null, timezone_identifiers_list(), true) ? $input['timezone'] : null,
         ]);
     }
 }

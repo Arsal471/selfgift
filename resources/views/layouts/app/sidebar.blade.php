@@ -3,7 +3,7 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800" data-offline="{{ __('Could not reach the app. Check that it is running and try again.') }}">
+    <body class="min-h-screen bg-white dark:bg-zinc-800" data-offline="{{ __('No internet. What you wrote is still here. Try again in a moment.') }}" data-broken="{{ __('That did not work. What you wrote is still here, so try again.') }}">
         <flux:sidebar sticky class="max-lg:hidden! border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
                 <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />

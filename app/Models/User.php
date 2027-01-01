@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Cartoon;
 use App\Support\CartoonArt;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Storage;
  * @property string $email
  * @property Carbon|null $email_verified_at
  * @property string $password
+ * @property string|null $timezone
  * @property array<string, string>|null $cartoon
  * @property string|null $avatar_photo
  * @property string|null $two_factor_secret
@@ -29,9 +31,9 @@ use Illuminate\Support\Facades\Storage;
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
-#[Fillable(['name', 'email', 'password'])]
+#[Fillable(['name', 'email', 'password', 'timezone'])]
 #[Hidden(['password', 'two_factor_secret', 'two_factor_recovery_codes', 'remember_token'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
@@ -53,6 +55,14 @@ class User extends Authenticatable
     protected static function booted(): void
     {
         static::deleted(fn (User $user) => $user->avatar_photo && Storage::delete($user->avatar_photo));
+    }
+
+    /**
+     * Where this person's day starts and ends.
+     */
+    public function zone(): string
+    {
+        return $this->timezone ?? config('app.timezone');
     }
 
     /**

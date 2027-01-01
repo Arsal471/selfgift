@@ -22,7 +22,7 @@ class OpenFriendGift
             ]);
         }
 
-        FriendGift::query()->whereKey($gift->id)->whereNull('opened_at')->update(['opened_at' => now()]);
+        FriendGift::query()->whereKey($gift->id)->whereNull('opened_at')->update(['opened_at' => now($gift->user->zone())]);
 
         return $gift->refresh();
     }

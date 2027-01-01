@@ -15,7 +15,10 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Its password is public, so it must never exist on a live server.
+        if (app()->isProduction()) {
+            return;
+        }
 
         User::factory()->create([
             'name' => 'Test User',

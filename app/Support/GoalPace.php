@@ -66,6 +66,14 @@ readonly class GoalPace
     }
 
     /**
+     * Is there a mark for an even pace on the bar today?
+     */
+    public function hasMark(): bool
+    {
+        return $this->daysElapsed > 0 && $this->daysRemaining > 0 && $this->percent() < 100;
+    }
+
+    /**
      * Where an even pace would be by now, in percent of the target.
      */
     public function expectedPercent(): int

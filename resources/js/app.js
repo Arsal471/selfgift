@@ -89,6 +89,13 @@ document.addEventListener('livewire:init', () => {
             if ([401, 404, 419].includes(response.status)) {
                 preventDefault();
                 window.location.reload();
+                return;
+            }
+
+            // Keep the page and the text on it instead of covering both with an error page.
+            if (response.status === 429 || response.status >= 500) {
+                preventDefault();
+                window.Flux.toast({ variant: 'danger', text: document.body.dataset.broken });
             }
         });
 
